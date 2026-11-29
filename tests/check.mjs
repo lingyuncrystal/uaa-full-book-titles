@@ -247,4 +247,37 @@ assert.match(source, /\.uaa-progress__fill\s*\{[^}]*width:\s*var\(--uaa-progress
 assert.match(source, /" · 未读 "/, "progress row must show the remaining chapter count");
 assert.match(source, /className = "uaa-progress"/, "progress row must be built by the script");
 
+/* 浅色主题：站点切到 data-theme="light" 时，脚本自定义颜色必须跟着换（否则白底白字）。 */
+assert.match(
+  source,
+  /html\[data-theme="light"\] \.uaa-fav-tabs button \{[^}]*color:\s*rgba\(31, 29, 36, 0\.66\) !important;/s,
+  "collection tabs must switch to dark text in the light theme",
+);
+assert.match(
+  source,
+  /html\[data-theme="light"\] \.uaa-fav-tabs button\.is-on \{[^}]*color:\s*#d81b45 !important;/s,
+  "the active collection tab must stay readable on a light background",
+);
+assert.match(
+  source,
+  /html\[data-theme="light"\] #uaa-fav-all \.cl-card \.cn-lcard__by\s*\{[^}]*color:\s*rgb\(88, 86, 98\) !important;/s,
+  "the 读到/最新 lines must darken in the light theme",
+);
+assert.match(
+  source,
+  /html\[data-theme="light"\] #uaa-fav-all \.cl-card \.uaa-latest__label\s*\{[^}]*color:\s*rgb\(111, 108, 122\) !important;/s,
+  "the 最新 label must darken in the light theme",
+);
+/* 详情页 hero 在浅色主题下仍是深色背景，这里必须保持原来的浅色文字，不要再改成深色。 */
+assert.doesNotMatch(
+  source,
+  /html\[data-theme="light"\] #detail \.nd-latest/,
+  "the detail hero keeps a dark backdrop in both themes, so its colors must not be flipped",
+);
+assert.match(
+  source,
+  /html\[data-theme="light"\] #uaa-fav-all \.cl-card \.uaa-progress__bar\s*\{[^}]*background:\s*rgba\(31, 29, 36, 0\.12\) !important;/s,
+  "the progress track must be visible on a light background",
+);
+
 console.log("userscript metadata and adaptive-title CSS checks passed");
