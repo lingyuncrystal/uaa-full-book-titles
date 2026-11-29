@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UAA 书名完整显示与卡片自适应
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.3.1-dev.18
+// @version      1.3.1-dev.19
 // @description  （开发版）完整显示 UAA 小说书名，并让列表与首页书籍卡片随长标题自动增高；收藏页可按阅读中/追更/已读完分类。
 // @author       Alan
 // @icon         data:image/x-icon;base64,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AAAAAAAAAAr8AgAK+90ACvz7AAr8/wAK/P8ACvz/AAn6+QABMEoAAAAmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAr7BgAK/BoACvwyAAr7UgAK/HQACfyXAAr8MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////4B///4AD//4AAf/8A4D/+A/gf/gP8D/wH/g/8B/4H/Af+B/wH/wf8B/8H/AP/A/wD/wP8A/8D/AP/g/wD/4H8A/+B/AP/gfwD/8D8A//A/AH/wPwB/8D8Af/gfAH/4H4P/+B/////f///////////////8=
@@ -24,9 +24,15 @@
   "use strict";
 
   const CONFIG_KEY = "uaa-config";
-  const CONFIG_DEFAULTS = { favTabs: true, favCrossPage: true, localProgress: true, favCompact: true, detailLatest: true };
+  const FAV_LAYOUTS = { rows: "FAVROWS", shelf: "FAVSHELF", grid: "FAVGRID" };
+  const CONFIG_DEFAULTS = { favTabs: true, favCrossPage: true, localProgress: true, favLayout: "rows", detailLatest: true };
   let uaaConfig = CONFIG_DEFAULTS;
-  try { uaaConfig = Object.assign({}, CONFIG_DEFAULTS, GM_getValue(CONFIG_KEY, {}) || {}); } catch (error) {}
+  let storedConfig = {};
+  try { storedConfig = GM_getValue(CONFIG_KEY, {}) || {}; } catch (error) {}
+  uaaConfig = Object.assign({}, CONFIG_DEFAULTS, storedConfig);
+  /* 旧版只有 favCompact 开关：关掉紧凑布局等于现在的「原样」。 */
+  if (storedConfig.favCompact === false && !storedConfig.favLayout) uaaConfig.favLayout = "site";
+  if (!FAV_LAYOUTS[uaaConfig.favLayout] && uaaConfig.favLayout !== "site") uaaConfig.favLayout = "rows";
   const saveUaaConfig = (patch) => {
     uaaConfig = Object.assign({}, uaaConfig, patch);
     try { GM_setValue(CONFIG_KEY, uaaConfig); } catch (error) {}
@@ -295,8 +301,8 @@
       text-align: left !important;
     }
 
-    /*UAA:FAV:START*/
-    /* 收藏页手机端：改为三列紧凑卡片，PC 端保留站点原始布局。 */
+    /*UAA:FAVGRID:START*/
+    /* 收藏页手机端三列布局：封面较大，书名与章节名容易截断，PC 端保留站点原始布局。 */
     @media (max-width: 767px) {
       #favGridN.cl-grid,
       #uaa-fav-all {
@@ -398,7 +404,300 @@
         line-height: 1.35 !important;
       }
     }
-    /*UAA:FAV:END*/
+    /*UAA:FAVGRID:END*/
+
+    /*UAA:FAVROWS:START*/
+    /* 收藏页手机端行式布局（默认）：一行一本，封面 40×56，书名、读到进度与「最新：」同屏可读。 */
+    @media (max-width: 767px) {
+      #favGridN.cl-grid,
+      #uaa-fav-all {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 6px !important;
+      }
+
+      #favGridN.cl-grid .cl-card,
+      #uaa-fav-all .cl-card {
+        position: relative !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 9px !important;
+        min-width: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        box-sizing: border-box !important;
+        padding: 6px 10px 6px 6px !important;
+        border-radius: 10px !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cn-lcard__cv,
+      #uaa-fav-all .cl-card .cn-lcard__cv {
+        flex: 0 0 40px !important;
+        width: 40px !important;
+        height: 56px !important;
+        min-width: 0 !important;
+        aspect-ratio: auto !important;
+        border-radius: 5px !important;
+        overflow: hidden !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cn-lcard__cv img,
+      #uaa-fav-all .cl-card .cn-lcard__cv img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+      }
+
+      /* 40px 封面放不下连载角标和兜底书名，直接隐藏更干净。 */
+      #favGridN.cl-grid .cl-card .cn-stwrap,
+      #favGridN.cl-grid .cl-card .cl-upd,
+      #favGridN.cl-grid .cl-card .cn-lcard__fb,
+      #uaa-fav-all .cl-card .cn-stwrap,
+      #uaa-fav-all .cl-card .cl-upd,
+      #uaa-fav-all .cl-card .cn-lcard__fb {
+        display: none !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cn-lcard__in,
+      #uaa-fav-all .cl-card .cn-lcard__in {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        gap: 2px !important;
+        flex: 1 1 auto !important;
+        width: auto !important;
+        min-width: 0 !important;
+        height: auto !important;
+        padding: 0 !important;
+      }
+
+      /* 右侧留白给卡片右上角的更新时间。 */
+      #favGridN.cl-grid .cl-card .cn-lcard__h,
+      #uaa-fav-all .cl-card .cn-lcard__h {
+        display: block !important;
+        min-width: 0 !important;
+        padding: 0 62px 0 0 !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cn-lcard__fr,
+      #favGridN.cl-grid .cl-card .cn-lcard__rate,
+      #uaa-fav-all .cl-card .cn-lcard__fr,
+      #uaa-fav-all .cl-card .cn-lcard__rate {
+        display: none !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cn-lcard__t,
+      #uaa-fav-all .cl-card .cn-lcard__t {
+        display: block !important;
+        font-size: 13px !important;
+        line-height: 1.25 !important;
+        font-weight: 600 !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+
+      /* 未读用标题前的小圆点表示，省掉整行「未读」。 */
+      #favGridN.cl-grid .cl-card.uaa-unread .cn-lcard__t::before,
+      #uaa-fav-all .cl-card.uaa-unread .cn-lcard__t::before {
+        content: "" !important;
+        display: inline-block !important;
+        width: 5px !important;
+        height: 5px !important;
+        margin: 0 5px 1px 0 !important;
+        border-radius: 50% !important;
+        background: rgb(255, 45, 85) !important;
+        vertical-align: middle !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cn-lcard__by,
+      #uaa-fav-all .cl-card .cn-lcard__by {
+        display: block !important;
+        font-size: 11px !important;
+        line-height: 1.3 !important;
+        color: rgb(165, 163, 175) !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+
+      /* 没有阅读记录时整行隐藏，只有真读到某章才占一行。 */
+      #favGridN.cl-grid .cl-card .cn-lcard__by.uaa-unread,
+      #uaa-fav-all .cl-card .cn-lcard__by.uaa-unread {
+        display: none !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cn-lcard__by.uaa-read,
+      #uaa-fav-all .cl-card .cn-lcard__by.uaa-read {
+        color: rgb(224, 222, 230) !important;
+      }
+
+      /* 「最新：」行保持标签单行、章节名最多两行。 */
+      #favGridN.cl-grid .cl-card .cn-lcard__by.uaa-latest,
+      #uaa-fav-all .cl-card .cn-lcard__by.uaa-latest {
+        display: flex !important;
+        margin-top: 1px !important;
+        font-size: 11px !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cn-lcard__cats,
+      #favGridN.cl-grid .cl-card .cn-lcard__meta,
+      #favGridN.cl-grid .cl-card .cn-lcard__d,
+      #favGridN.cl-grid .cl-card .cn-lcard__foot,
+      #uaa-fav-all .cl-card .cn-lcard__cats,
+      #uaa-fav-all .cl-card .cn-lcard__meta,
+      #uaa-fav-all .cl-card .cn-lcard__d,
+      #uaa-fav-all .cl-card .cn-lcard__foot {
+        display: none !important;
+      }
+
+      /* 更新时间移到卡片右上角，书名就能占满整行。 */
+      #favGridN.cl-grid .cl-card .cl-mini,
+      #uaa-fav-all .cl-card .cl-mini {
+        position: absolute !important;
+        top: 7px !important;
+        right: 10px !important;
+        width: auto !important;
+        margin: 0 !important;
+        font-size: 10px !important;
+        line-height: 1.2 !important;
+        color: rgb(111, 109, 122) !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cl-mini .cl-mini__r:first-child,
+      #favGridN.cl-grid .cl-card .cl-mini .cl-mini__v,
+      #uaa-fav-all .cl-card .cl-mini .cl-mini__r:first-child,
+      #uaa-fav-all .cl-card .cl-mini .cl-mini__v {
+        display: none !important;
+      }
+    }
+    /*UAA:FAVROWS:END*/
+
+    /*UAA:FAVSHELF:START*/
+    /* 收藏页手机端书架布局：四列纯封面 + 两行书名，封面底部用细进度条表示读到进度。 */
+    @media (max-width: 767px) {
+      #favGridN.cl-grid,
+      #uaa-fav-all {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+      }
+
+      #favGridN.cl-grid .cl-card,
+      #uaa-fav-all .cl-card {
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        min-width: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cn-lcard__cv,
+      #uaa-fav-all .cl-card .cn-lcard__cv {
+        position: relative !important;
+        width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 2 / 3 !important;
+        border-radius: 8px !important;
+        overflow: hidden !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cn-lcard__cv img,
+      #uaa-fav-all .cl-card .cn-lcard__cv img {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cn-stwrap,
+      #favGridN.cl-grid .cl-card .cn-lcard__fb,
+      #uaa-fav-all .cl-card .cn-stwrap,
+      #uaa-fav-all .cl-card .cn-lcard__fb {
+        display: none !important;
+      }
+
+      /* 「有更新」角标缩小，避免在小封面上抢戏。 */
+      #favGridN.cl-grid .cl-card .cl-upd,
+      #uaa-fav-all .cl-card .cl-upd {
+        font-size: 8px !important;
+        line-height: 1 !important;
+        padding: 2px 3px !important;
+        border-radius: 3px !important;
+        box-shadow: none !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cn-lcard__in,
+      #uaa-fav-all .cl-card .cn-lcard__in {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: auto !important;
+        padding: 5px 0 0 !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cn-lcard__h,
+      #uaa-fav-all .cl-card .cn-lcard__h {
+        display: block !important;
+        min-width: 0 !important;
+        padding: 0 !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cn-lcard__fr,
+      #favGridN.cl-grid .cl-card .cn-lcard__rate,
+      #uaa-fav-all .cl-card .cn-lcard__fr,
+      #uaa-fav-all .cl-card .cn-lcard__rate {
+        display: none !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cn-lcard__t,
+      #uaa-fav-all .cl-card .cn-lcard__t {
+        display: -webkit-box !important;
+        -webkit-box-orient: vertical !important;
+        -webkit-line-clamp: 2 !important;
+        line-clamp: 2 !important;
+        max-height: 2.6em !important;
+        overflow: hidden !important;
+        font-size: 10px !important;
+        line-height: 1.3 !important;
+        font-weight: 500 !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+      }
+
+      #favGridN.cl-grid .cl-card .cn-lcard__by,
+      #favGridN.cl-grid .cl-card .uaa-latest,
+      #favGridN.cl-grid .cl-card .cn-lcard__cats,
+      #favGridN.cl-grid .cl-card .cn-lcard__meta,
+      #favGridN.cl-grid .cl-card .cn-lcard__d,
+      #favGridN.cl-grid .cl-card .cl-mini,
+      #favGridN.cl-grid .cl-card .cn-lcard__foot,
+      #uaa-fav-all .cl-card .cn-lcard__by,
+      #uaa-fav-all .cl-card .uaa-latest,
+      #uaa-fav-all .cl-card .cn-lcard__cats,
+      #uaa-fav-all .cl-card .cn-lcard__meta,
+      #uaa-fav-all .cl-card .cn-lcard__d,
+      #uaa-fav-all .cl-card .cl-mini,
+      #uaa-fav-all .cl-card .cn-lcard__foot {
+        display: none !important;
+      }
+
+      /* 读到进度条：脚本只在有阅读记录时写入 --uaa-progress。 */
+      #favGridN.cl-grid .cl-card .cn-lcard__cv::after,
+      #uaa-fav-all .cl-card .cn-lcard__cv::after {
+        content: "" !important;
+        position: absolute !important;
+        left: 0 !important;
+        bottom: 0 !important;
+        height: 2px !important;
+        width: var(--uaa-progress, 0%) !important;
+        background: linear-gradient(90deg, rgb(255, 45, 85), rgb(255, 122, 154)) !important;
+        border-radius: 0 2px 2px 0 !important;
+      }
+    }
+    /*UAA:FAVSHELF:END*/
 
     /*UAA:D3:START*/
     @media (max-width: 767px) {
@@ -631,20 +930,27 @@
       font-size: 11px !important;
     }
 
-    #uaa-settings .uaa-settings__field input {
+    #uaa-settings .uaa-settings__field input,
+    #uaa-settings .uaa-settings__field select {
+      width: 100% !important;
+      box-sizing: border-box !important;
       padding: 6px 8px !important;
       border-radius: 6px !important;
       border: 1px solid rgba(255, 255, 255, 0.16) !important;
       background: rgba(0, 0, 0, 0.2) !important;
       color: #e8e6ec !important;
       font-size: 12px !important;
+      font-family: inherit !important;
     }
 
 
 `;
-  if (!uaaConfig.favCompact) {
-    uaaCss = uaaCss.replace(/\/\*UAA:FAV:START\*\/[\s\S]*?\/\*UAA:FAV:END\*\//g, "");
-  }
+  /* 收藏页布局三选一（行式 / 书架 / 三列）；favLayout 为 site 时三块全部裁掉，保留站点原样。 */
+  Object.keys(FAV_LAYOUTS).forEach((key) => {
+    if (key === uaaConfig.favLayout) return;
+    const marker = FAV_LAYOUTS[key];
+    uaaCss = uaaCss.replace(new RegExp("/\\*UAA:" + marker + ":START\\*/[\\s\\S]*?/\\*UAA:" + marker + ":END\\*/", "g"), "");
+  });
   if (!uaaConfig.detailLatest) {
     uaaCss = uaaCss.replace(/\/\*UAA:D1:START\*\/[\s\S]*?\/\*UAA:D1:END\*\//g, "");
     uaaCss = uaaCss.replace(/\/\*UAA:D2:START\*\/[\s\S]*?\/\*UAA:D2:END\*\//g, "");
@@ -886,6 +1192,29 @@
       return historyMap[id] || "";
     };
     const resumeLabel = (text) => (text ? "读到：" + text : "未读");
+    /* 读到 / 未读同时写成 class，行式布局据此显示进度行和未读圆点。 */
+    const applyResume = (card, text) => {
+      const hasRead = !!text;
+      const by = card.querySelector(".cn-lcard__by");
+      if (by) {
+        by.textContent = resumeLabel(text);
+        by.classList.toggle("uaa-read", hasRead);
+        by.classList.toggle("uaa-unread", !hasRead);
+      }
+      card.classList.toggle("uaa-read", hasRead);
+      card.classList.toggle("uaa-unread", !hasRead);
+    };
+    /* 读到章节 / 最新章节的比例，供书架视图的封面进度条使用。 */
+    const applyProgress = (card) => {
+      const by = card.querySelector(".cn-lcard__by");
+      const chapter = card.querySelector(".uaa-latest__ch") || card.querySelector(".cn-lcard__ch");
+      const readNo = chapterNo(by ? by.textContent.replace(/^读到[:：]/, "") : "");
+      const latestNo = chapterNo(chapter ? chapter.textContent : "");
+      if (readNo == null || !latestNo) return;
+      /* 首章也留一点长度，避免进度条看起来像渲染残影。 */
+      const percent = Math.max(4, Math.min(100, Math.round((readNo / latestNo) * 100)));
+      card.style.setProperty("--uaa-progress", percent + "%");
+    };
     const applyCardLayout = (card) => {
       if (card.getAttribute("data-uaa-layout") === "1") return;
       card.setAttribute("data-uaa-layout", "1");
@@ -916,9 +1245,9 @@
       const id = cardId(card);
       const resumeText = resumeTextOf(id);
       const clone = card.cloneNode(true);
-      const by = clone.querySelector(".cn-lcard__by");
-      if (by) by.textContent = resumeLabel(resumeText);
+      applyResume(clone, resumeText);
       applyCardLayout(clone);
+      applyProgress(clone);
       return {
         id,
         title: card.getAttribute("data-title") || "",
@@ -1025,9 +1354,9 @@
             card.category = classify(card.id, card.latest, card.finished);
           });
           grid.querySelectorAll(".cl-card").forEach((card) => {
-            const by = card.querySelector(".cn-lcard__by");
-            if (by) by.textContent = resumeLabel(resumeTextOf(cardId(card)));
+            applyResume(card, resumeTextOf(cardId(card)));
             applyCardLayout(card);
+            applyProgress(card);
           });
           buildTabs(grid, cards);
         });
@@ -1068,11 +1397,17 @@
         fields: [
           ["favTabs", "收藏页分类 Tab（阅读中 / 追更 / 已读完）"],
           ["favCrossPage", "收藏页跨页统计（Tab 计数覆盖全部收藏，不限当前页）"],
-          ["favCompact", "收藏页手机端紧凑布局（三列 / 隐藏统计 / 缩小封面）"],
           ["detailLatest", "详情页「最新：」行样式（缩小封面、去掉箭头、时间同行）"],
           ["localProgress", "本地阅读进度（章节页记录，长期保存，不受服务器 90 天限制）"],
         ],
         extra:
+          '<label class="uaa-settings__field"><span>收藏页手机端布局</span>' +
+          '<select data-uaa-layout>' +
+          '<option value="rows">行式（推荐：书名与最新章节都能读全）</option>' +
+          '<option value="shelf">书架（四列纯封面，滚动最短）</option>' +
+          '<option value="grid">三列（封面较大，信息易截断）</option>' +
+          '<option value="site">原样（不套用布局，只保留「最新：」行）</option>' +
+          "</select></label>" +
           '<div class="uaa-settings__foot">' +
           '<button type="button" data-uaa-export>导出阅读记录</button>' +
           '<button type="button" data-uaa-import>导入阅读记录</button>' +
@@ -1114,6 +1449,8 @@
           '<div class="uaa-settings__note">保存后页面会刷新，开关立即生效。</div>' +
           "</div>";
         document.body.appendChild(panel);
+        const layoutSelect = panel.querySelector("[data-uaa-layout]");
+        if (layoutSelect) layoutSelect.value = uaaConfig.favLayout;
         panel.querySelector("[data-uaa-close]").addEventListener("click", () => { panel.style.display = "none"; });
         panel.querySelector(".uaa-settings__mask").addEventListener("click", () => { panel.style.display = "none"; });
         panel.querySelector("[data-uaa-save]").addEventListener("click", () => {
@@ -1121,6 +1458,8 @@
           panel.querySelectorAll("[data-uaa-field]").forEach((input) => {
             patch[input.getAttribute("data-uaa-field")] = input.checked;
           });
+          const layoutInput = panel.querySelector("[data-uaa-layout]");
+          if (layoutInput) patch.favLayout = layoutInput.value;
           const dav = {};
           panel.querySelectorAll("[data-uaa-dav]").forEach((input) => {
             const key = input.getAttribute("data-uaa-dav");

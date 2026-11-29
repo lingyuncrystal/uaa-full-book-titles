@@ -143,9 +143,15 @@ assert.match(source, /"uaa-read-progress"/);
 assert.match(source, /UAA_CHAPTER/);
 assert.match(source, /"uaa-fav-all"/);
 assert.match(source, /favCrossPage/);
-assert.match(source, /favCompact/);
+assert.match(source, /favLayout/);
+assert.match(source, /FAV_LAYOUTS/);
+assert.match(source, /"rows"/);
+assert.match(source, /"shelf"/);
 assert.match(source, /detailLatest/);
-assert.match(source, /\/\*UAA:FAV:START\*\//);
+for (const marker of ["FAVGRID", "FAVROWS", "FAVSHELF"]) {
+  assert.match(source, new RegExp("/\\*UAA:" + marker + ":START\\*/"), `missing ${marker} block`);
+  assert.match(source, new RegExp("/\\*UAA:" + marker + ":END\\*/"), `missing ${marker} end marker`);
+}
 assert.match(source, /\/\*UAA:D1:START\*\//);
 assert.match(source, /"uaa-settings"/);
 
@@ -162,7 +168,7 @@ assert.ok(cssStart > 0 && cssEnd > cssStart, "cannot locate the injected CSS tem
 const fullCss = source.slice(cssStart, cssEnd);
 const braceBalance = (css) => (css.match(/\{/g) || []).length - (css.match(/\}/g) || []).length;
 assert.equal(braceBalance(fullCss), 0, "injected CSS must be brace-balanced");
-for (const key of ["FAV", "D1", "D2", "D3", "TAB"]) {
+for (const key of ["FAVGRID", "FAVROWS", "FAVSHELF", "D1", "D2", "D3", "TAB"]) {
   const stripped = fullCss.replace(
     new RegExp("/\\*UAA:" + key + ":START\\*/[\\s\\S]*?/\\*UAA:" + key + ":END\\*/", "g"),
     "",
@@ -173,5 +179,46 @@ for (const key of ["FAV", "D1", "D2", "D3", "TAB"]) {
     `removing the ${key} block must keep the stylesheet brace-balanced`,
   );
 }
+
+/* 收藏页布局：行式 / 书架 两套规则必须各自完整可裁剪。 */
+assert.match(
+  source,
+  /#uaa-fav-all \.cl-card\s*\{[^}]*display:\s*flex !important;[^}]*flex-direction:\s*row !important;/s,
+  "row layout must lay each card out horizontally",
+);
+assert.match(
+  source,
+  /#uaa-fav-all \.cl-card \.cn-lcard__cv\s*\{[^}]*flex:\s*0 0 40px !important;[^}]*height:\s*56px !important;/s,
+  "row layout covers must be 40x56 thumbnails",
+);
+assert.match(
+  source,
+  /\.cl-card\.uaa-unread \.cn-lcard__t::before\s*\{[^}]*border-radius:\s*50% !important;/s,
+  "unread books must be marked with a dot instead of a whole text line",
+);
+assert.match(
+  source,
+  /\.cl-card \.cn-lcard__by\.uaa-unread\s*\{[^}]*display:\s*none !important;/s,
+  "the empty unread line must be hidden in the row layout",
+);
+assert.match(
+  source,
+  /#uaa-fav-all \.cl-card \.cl-mini\s*\{[^}]*position:\s*absolute !important;[^}]*right:\s*10px !important;/s,
+  "row layout must pin the update time to the card corner",
+);
+assert.match(
+  source,
+  /grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\) !important;/,
+  "shelf layout must show four columns",
+);
+assert.match(
+  source,
+  /\.cl-card \.cn-lcard__cv::after\s*\{[^}]*width:\s*var\(--uaa-progress, 0%\) !important;/s,
+  "shelf layout must render the reading progress bar",
+);
+assert.match(source, /--uaa-progress/, "progress bar value must be written by the script");
+assert.match(source, /data-uaa-layout/, "settings panel must expose the layout selector");
+assert.match(source, /applyResume/, "resume state must also be written as classes");
+assert.match(source, /applyProgress/, "reading progress must be computed for the shelf view");
 
 console.log("userscript metadata and adaptive-title CSS checks passed");
