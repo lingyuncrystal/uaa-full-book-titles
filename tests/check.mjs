@@ -290,6 +290,8 @@ assert.match(
 assert.match(source, /index \+ 1/, "TOC row order must be the fallback absolute chapter number");
 assert.match(source, /全\\s\*\(\\d\+\)\\s\*章/, "the declared chapter total must be a fallback");
 assert.match(source, /cached\.latest === card\.latest/, "a book with new chapters must refresh its cached TOC");
-assert.match(source, /const localTotal = local \? Number\(local\.total\)/s, "classification must prefer the absolute local position");
+assert.match(source, /const info = progressOf\(id, resumeTextOf\(id\)\)/, "classification must reuse the TOC-based progress");
+assert.match(source, /if \(info\.done < info\.total\) return "reading"/, "classification must compare absolute read position with the real total");
+assert.match(source, /const reclassify = \(\)/, "tabs must be reclassified once TOC data arrives");
 
 console.log("userscript metadata and adaptive-title CSS checks passed");
