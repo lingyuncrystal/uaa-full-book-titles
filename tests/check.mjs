@@ -188,8 +188,13 @@ assert.match(
 );
 assert.match(
   source,
-  /#uaa-fav-all \.cl-card \.cn-lcard__cv\s*\{[^}]*flex:\s*0 0 40px !important;[^}]*height:\s*56px !important;/s,
-  "row layout covers must be 40x56 thumbnails",
+  /#uaa-fav-all \.cl-card \.cn-lcard__cv\s*\{[^}]*flex:\s*0 0 48px !important;[^}]*height:\s*72px !important;/s,
+  "row layout covers must be 48x72 thumbnails",
+);
+assert.match(
+  source,
+  /#uaa-fav-all \.cl-card \.cn-lcard__t\s*\{[^}]*font-size:\s*15px !important;/s,
+  "row layout titles must be 15px",
 );
 assert.match(
   source,
@@ -203,7 +208,7 @@ assert.match(
 );
 assert.match(
   source,
-  /#uaa-fav-all \.cl-card \.cl-mini\s*\{[^}]*position:\s*absolute !important;[^}]*right:\s*10px !important;/s,
+  /#uaa-fav-all \.cl-card \.cl-mini\s*\{[^}]*position:\s*absolute !important;[^}]*right:\s*12px !important;/s,
   "row layout must pin the update time to the card corner",
 );
 assert.match(
@@ -229,5 +234,17 @@ assert.match(
 assert.match(source, /setVisible\(view, !showAll\)/, "the custom view must toggle through setVisible");
 assert.match(source, /setVisible\(grid, showAll\)/, "the site grid must toggle through setVisible");
 assert.match(source, /setVisible\(document\.querySelector\("\.mc-pager"\), showAll\)/, "the site pager must toggle through setVisible");
+
+/* 收藏页「最新：」后的章节名只显示一行（行式与三列都要钳到 1 行）。 */
+const clamps = [...source.matchAll(/\.uaa-latest__ch\s*\{[^}]*-webkit-line-clamp:\s*(\d+) !important;/g)].map((m) => m[1]);
+assert.ok(clamps.length >= 2, "row and grid layouts must both clamp the chapter name");
+assert.ok(
+  clamps.filter((n) => n === "1").length >= 2,
+  "collection layouts must clamp the latest chapter to a single line",
+);
+assert.match(source, /\.uaa-progress\s*\{[^}]*display:\s*flex !important;/s, "row layout must render the progress row");
+assert.match(source, /\.uaa-progress__fill\s*\{[^}]*width:\s*var\(--uaa-progress, 0%\) !important;/s, "progress fill must follow the computed percentage");
+assert.match(source, /" · 未读 "/, "progress row must show the remaining chapter count");
+assert.match(source, /className = "uaa-progress"/, "progress row must be built by the script");
 
 console.log("userscript metadata and adaptive-title CSS checks passed");
