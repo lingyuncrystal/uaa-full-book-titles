@@ -220,5 +220,14 @@ assert.match(source, /--uaa-progress/, "progress bar value must be written by th
 assert.match(source, /data-uaa-layout/, "settings panel must expose the layout selector");
 assert.match(source, /applyResume/, "resume state must also be written as classes");
 assert.match(source, /applyProgress/, "reading progress must be computed for the shelf view");
+/* 布局样式用 !important 接管容器 display，Tab 显隐必须用内联 !important 才能生效。 */
+assert.match(
+  source,
+  /setProperty\("display", "none", "important"\)/,
+  "tab switching must override the layout display with inline !important",
+);
+assert.match(source, /setVisible\(view, !showAll\)/, "the custom view must toggle through setVisible");
+assert.match(source, /setVisible\(grid, showAll\)/, "the site grid must toggle through setVisible");
+assert.match(source, /setVisible\(document\.querySelector\("\.mc-pager"\), showAll\)/, "the site pager must toggle through setVisible");
 
 console.log("userscript metadata and adaptive-title CSS checks passed");
