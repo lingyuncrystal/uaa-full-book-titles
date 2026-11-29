@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UAA 书名完整显示与卡片自适应
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.3.1-dev.25
+// @version      1.3.1-dev.26
 // @description  （开发版）完整显示 UAA 小说书名，并让列表与首页书籍卡片随长标题自动增高；收藏页可按阅读中/追更/已读完分类。
 // @author       Alan
 // @icon         data:image/x-icon;base64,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AAAAAAAAAAr8AgAK+90ACvz7AAr8/wAK/P8ACvz/AAn6+QABMEoAAAAmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAr7BgAK/BoACvwyAAr7UgAK/HQACfyXAAr8MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////4B///4AD//4AAf/8A4D/+A/gf/gP8D/wH/g/8B/4H/Af+B/wH/wf8B/8H/AP/A/wD/wP8A/8D/AP/g/wD/4H8A/+B/AP/gfwD/8D8A//A/AH/wPwB/8D8Af/gfAH/4H4P/+B/////f///////////////8=
@@ -25,7 +25,7 @@
 
   const CONFIG_KEY = "uaa-config";
   const FAV_LAYOUTS = { rows: "FAVROWS", shelf: "FAVSHELF", grid: "FAVGRID" };
-  const CONFIG_DEFAULTS = { favTabs: true, favCrossPage: true, localProgress: true, favLayout: "rows", detailLatest: true };
+  const CONFIG_DEFAULTS = { favTabs: true, favCrossPage: true, localProgress: true, favLayout: "rows", detailLatest: true, markAtBottom: true };
   let uaaConfig = CONFIG_DEFAULTS;
   let storedConfig = {};
   try { storedConfig = GM_getValue(CONFIG_KEY, {}) || {}; } catch (error) {}
@@ -1204,6 +1204,122 @@
     syncTimer = setTimeout(() => { syncProgress("push").catch(() => {}); }, 2000);
   };
 
+  /* ===== 章节页：读到章节底部才记为已读 ===== */
+  const CHAPTER_TAIL_GAP = 32;
+
+  const showReadToast = (text) => {
+    try {
+      let el = document.getElementById("uaa-read-toast");
+      const light = document.documentElement.getAttribute("data-theme") === "light";
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "uaa-read-toast";
+        el.setAttribute(
+          "style",
+          "position:fixed;left:50%;bottom:24px;z-index:2147483000;padding:8px 14px;border-radius:999px;" +
+            "font-size:12.5px;line-height:1.2;pointer-events:none;opacity:0;transform:translate(-50%,12px);" +
+            "transition:opacity .18s ease,transform .18s ease;box-shadow:0 6px 20px rgba(0,0,0,.28);"
+        );
+        document.body.appendChild(el);
+      }
+      el.style.background = light ? "rgba(31,29,36,.9)" : "rgba(255,255,255,.92)";
+      el.style.color = light ? "#ffffff" : "#1f1d24";
+      el.textContent = text;
+      requestAnimationFrame(() => {
+        el.style.opacity = "1";
+        el.style.transform = "translate(-50%,0)";
+      });
+      clearTimeout(showReadToast.timer);
+      showReadToast.timer = setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translate(-50%,12px)";
+      }, 2200);
+    } catch (error) {}
+  };
+
+  const commitChapterProgress = (chapter) => {
+    const map = loadProgress();
+    /* no 是全书绝对章号（跨卷连续），chapterCount 是全书总章数，避免按标题里的「第N章」误算。 */
+    const no = Number(chapter.no || 0);
+    const total = Number(chapter.chapterCount || 0);
+    map[chapter.novelId] = { no, total, sort: Number(chapter.sort) || 0, title: chapter.title || "", ts: Date.now() };
+    saveProgress(map);
+    scheduleSync();
+    showReadToast("已记下进度：" + (chapter.title || "第 " + no + " 章"));
+  };
+
+  /* 观察阅读区底部：滚到本章末尾（或整章一屏可见）并停留片刻才记账，进页面不直接算已读。 */
+  const watchChapterEnd = (commit) => {
+    let done = false;
+    let scrollHost = null;
+    let dwellTimer = null;
+    let pollTimer = null;
+
+    const host = () => {
+      if (scrollHost && scrollHost.isConnected) return scrollHost;
+      const content = document.getElementById("readerContent");
+      let el = content ? content.parentElement : null;
+      while (el && el !== document.body && el !== document.documentElement) {
+        const style = window.getComputedStyle(el);
+        if (/(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight + 8) {
+          scrollHost = el;
+          return el;
+        }
+        el = el.parentElement;
+      }
+      scrollHost = document.scrollingElement || document.documentElement;
+      return scrollHost;
+    };
+
+    const tailVisible = () => {
+      const box = host();
+      if (!box) return false;
+      const nav = document.querySelector(".r-nextnav");
+      if (nav) {
+        const rect = nav.getBoundingClientRect();
+        const boxRect = box.getBoundingClientRect();
+        const top = Math.max(rect.top, boxRect.top);
+        const bottom = Math.min(rect.bottom, boxRect.bottom);
+        if (bottom - top > 4) return true;
+      }
+      const gap = box.scrollHeight - box.scrollTop - box.clientHeight;
+      if (gap <= CHAPTER_TAIL_GAP) return true;
+      /* 短章或宽屏下整章一屏可见时，同样算读到本章末尾。 */
+      return box.scrollHeight <= box.clientHeight + CHAPTER_TAIL_GAP;
+    };
+
+    const stop = () => {
+      document.removeEventListener("scroll", schedule, true);
+      window.removeEventListener("resize", schedule);
+      if (pollTimer) clearInterval(pollTimer);
+      if (dwellTimer) clearTimeout(dwellTimer);
+    };
+
+    const commitOnce = () => {
+      if (done) return;
+      done = true;
+      stop();
+      commit();
+    };
+
+    const schedule = () => {
+      if (done) return;
+      if (!tailVisible()) {
+        if (dwellTimer) clearTimeout(dwellTimer);
+        dwellTimer = null;
+        return;
+      }
+      if (dwellTimer) return;
+      /* 停留 600ms 再记账：快速划过、误触滚动都不会把整章算成已读。 */
+      dwellTimer = setTimeout(commitOnce, 600);
+    };
+
+    pollTimer = setInterval(schedule, 800);
+    document.addEventListener("scroll", schedule, true);
+    window.addEventListener("resize", schedule);
+    schedule();
+  };
+
   const recordChapterProgress = () => {
     if (!uaaConfig.localProgress) return;
     if (location.pathname.replace(/\/+$/, "") !== "/novel/chapter") return;
@@ -1213,13 +1329,21 @@
       const chapter = pageWindow.UAA_CHAPTER;
       if (chapter && chapter.novelId) {
         clearInterval(timer);
-        const map = loadProgress();
-        /* no 是全书绝对章号（跨卷连续），chapterCount 是全书总章数，避免按标题里的「第N章」误算。 */
-        const no = Number(chapter.no || 0);
-        const total = Number(chapter.chapterCount || 0);
-        map[chapter.novelId] = { no, total, sort: Number(chapter.sort) || 0, title: chapter.title || "", ts: Date.now() };
-        saveProgress(map);
-        scheduleSync();
+        if (uaaConfig.markAtBottom === false) {
+          commitChapterProgress(chapter);
+          return;
+        }
+        let waits = 0;
+        const start = () => {
+          /* 等阅读区渲染出来再挂观察，避免章节页懒加载时算错高度。 */
+          const ready = document.getElementById("readerContent") || document.querySelector(".reader-body");
+          if (!ready && ++waits < 20) {
+            setTimeout(start, 300);
+            return;
+          }
+          watchChapterEnd(() => commitChapterProgress(chapter));
+        };
+        start();
         return;
       }
       if (++attempts > 40) clearInterval(timer);
@@ -1735,6 +1859,7 @@
           ["favCrossPage", "收藏页跨页统计（Tab 计数覆盖全部收藏，不限当前页）"],
           ["detailLatest", "详情页「最新：」行样式（缩小封面、去掉箭头、时间同行）"],
           ["localProgress", "本地阅读进度（章节页记录，长期保存，不受服务器 90 天限制）"],
+          ["markAtBottom", "读完本章才记进度（滚到章节底部并停留片刻，进入页面不算已读）"],
         ],
         extra:
           '<label class="uaa-settings__field"><span>收藏页手机端布局</span>' +

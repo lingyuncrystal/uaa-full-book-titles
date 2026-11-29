@@ -294,4 +294,15 @@ assert.match(source, /const info = progressOf\(id, resumeTextOf\(id\)\)/, "class
 assert.match(source, /if \(info\.done < info\.total\) return "reading"/, "classification must compare absolute read position with the real total");
 assert.match(source, /const reclassify = \(\)/, "tabs must be reclassified once TOC data arrives");
 
+/* 章节页：只有滚到本章底部（并在底部停留片刻）才写入进度。 */
+assert.match(source, /watchChapterEnd/, "chapter pages must watch the end of the chapter instead of recording on entry");
+assert.match(source, /markAtBottom/, "the bottom-of-chapter behaviour must be a setting");
+assert.match(source, /tailVisible/, "the watcher must detect that the chapter tail is on screen");
+assert.match(source, /CHAPTER_TAIL_GAP/, "a small tolerance must be allowed for the scroll gap");
+assert.match(source, /dwellTimer = setTimeout\(commitOnce, 600\)/, "the tail must stay visible briefly before recording");
+assert.match(source, /document\.addEventListener\("scroll", schedule, true\)/, "the reader scrolls inside a container, so the listener must use capture");
+assert.match(source, /commitChapterProgress/, "the progress write must go through one helper");
+assert.match(source, /uaa-read-toast/, "recording must give visible feedback");
+assert.ok(!/\n  recordChapterProgress\(\);/.test(source.split("const recordChapterProgress = () => {")[1].split("recordChapterProgress();")[0]), "the recorder must not commit synchronously");
+
 console.log("userscript metadata and adaptive-title CSS checks passed");
