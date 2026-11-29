@@ -79,8 +79,35 @@ assert.match(source, /\.cn-lcard__fr\s*\{[^}]*white-space:\s*nowrap !important;/
 assert.match(source, /aspect-ratio:\s*2 \/ 3 !important;/, "book covers must keep the reference portrait ratio");
 assert.match(source, /line-height:\s*1\.35 !important;/, "title line spacing must match the reference card");
 assert.match(source, /flex:\s*0 0 26% !important;/, "cover column must match the reference proportion");
-assert.match(source, /\.cn-lcard__ch\s*\{[^}]*white-space:\s*nowrap !important;/s, "list chapter names must stay on one line");
+assert.match(
+  source,
+  /a\.cn-lcard\[href\*="\/novel\/intro"\] \.cn-lcard__ch\s*\{[^}]*-webkit-line-clamp:\s*2 !important;/s,
+  "list chapter names must be limited to two lines",
+);
 assert.match(source, /-webkit-line-clamp:\s*3 !important;/, "book descriptions must have enough room for three lines");
+assert.match(source, /a\.cn-lcard\[href\*="\/novel\/intro"\] \.cn-lcard__ch\s*\{[^}]*max-height:\s*2\.5em !important;/s, "list chapter names must reserve exactly two lines");
+assert.match(source, /a\.cn-lcard\[href\*="\/novel\/intro"\] \.cn-lcard__ch\s*\{[^}]*overflow-wrap:\s*anywhere !important;/s, "list chapter names must wrap long words");
+
+for (const selector of [".uaa-latest {", ".uaa-latest__label {", ".uaa-latest__ch {"]) {
+  assert.ok(source.includes(selector), `missing collection latest selector: ${selector}`);
+}
+assert.match(
+  source,
+  /\.uaa-latest__ch\s*\{[^}]*-webkit-line-clamp:\s*2 !important;/s,
+  "collection latest chapter must be limited to two lines",
+);
+assert.match(
+  source,
+  /\.uaa-latest__ch\s*\{[^}]*max-height:\s*2\.5em !important;/s,
+  "collection latest chapter must reserve exactly two lines",
+);
+assert.match(
+  source,
+  /#favGridN\.cl-grid \.cl-card \.cn-lcard__by\.uaa-latest[^{]*\{[^}]*display:\s*flex !important;/s,
+  "collection latest line must keep the label next to the chapter name",
+);
+assert.match(source, /className = "cn-lcard__by uaa-latest"/, "collection latest line must use the two-part layout");
+assert.match(source, /className = "uaa-latest__ch"/, "collection latest chapter must use its own element");
 assert.match(source, /#favGridN\.cl-grid \.cl-card \.cn-lcard__meta[^{]*\{[^}]*display:\s*none !important;/s, "collection icon statistics must be hidden on mobile");
 assert.match(source, /#favGridN\.cl-grid \.cl-card \.cl-mini__v[^{]*\{[^}]*display:\s*none !important;/s, "collection view and favorite statistics must be hidden on mobile");
 assert.match(source, /@media\s*\(max-width:\s*767px\)/, "collection overrides must be mobile-only");
@@ -90,7 +117,9 @@ assert.match(source, /#detail \.nd-latest\s*\{[^}]*font-size:\s*11\.5px !importa
 assert.match(source, /#detail \.nd-latest\s*\{[^}]*flex-wrap:\s*wrap !important;/s, "detail latest row must wrap");
 assert.match(source, /#detail \.nd-latest > b\s*\{[^}]*color:\s*rgb\(199, 196, 206\) !important;/s, "detail chapter title color must match the list card");
 assert.match(source, /#detail \.nd-latest > b\s*\{[^}]*min-width:\s*140px !important;/s, "detail chapter title must keep the list-card width");
-assert.match(source, /#detail \.nd-latest > b\s*\{[^}]*webkit-line-clamp:\s*unset !important;/s, "detail chapter title must not be clamped");
+assert.match(source, /#detail \.nd-latest > b\s*\{[^}]*webkit-line-clamp:\s*2 !important;/s, "detail chapter title must be limited to two lines");
+assert.match(source, /#detail \.nd-latest > b\s*\{[^}]*overflow:\s*hidden !important;/s, "detail chapter title must clip the extra lines");
+assert.match(source, /#detail \.nd-latest > b\s*\{[^}]*text-overflow:\s*ellipsis !important;/s, "detail chapter title must end with an ellipsis");
 assert.match(source, /#detail \.nd-latest \.tm\s*\{[^}]*margin-left:\s*0 !important;/s, "detail time must sit next to the chapter name");
 assert.match(source, /#detail \.nd-hero__in\s*\{[^}]*grid-template-columns:\s*96px minmax\(0, 1fr\) !important;/s, "mobile detail must widen the info column");
 assert.match(source, /#detail \.nd-cover\s*\{[^}]*width:\s*96px !important;/s, "mobile detail cover must be 96px");
@@ -125,5 +154,24 @@ assert.match(source, /dav\.jianguoyun\.com/);
 assert.match(source, /"uaa-webdav"/);
 assert.match(source, /syncProgress/);
 assert.match(source, /scheduleSync/);
+
+/* 设置开关按标记整段裁剪 CSS，每段必须自带闭合花括号，否则后续规则会落进错误的 @media。 */
+const cssStart = source.indexOf("let uaaCss = `") + "let uaaCss = `".length;
+const cssEnd = source.indexOf("\n`;", cssStart);
+assert.ok(cssStart > 0 && cssEnd > cssStart, "cannot locate the injected CSS template");
+const fullCss = source.slice(cssStart, cssEnd);
+const braceBalance = (css) => (css.match(/\{/g) || []).length - (css.match(/\}/g) || []).length;
+assert.equal(braceBalance(fullCss), 0, "injected CSS must be brace-balanced");
+for (const key of ["FAV", "D1", "D2", "D3", "TAB"]) {
+  const stripped = fullCss.replace(
+    new RegExp("/\\*UAA:" + key + ":START\\*/[\\s\\S]*?/\\*UAA:" + key + ":END\\*/", "g"),
+    "",
+  );
+  assert.equal(
+    braceBalance(stripped),
+    0,
+    `removing the ${key} block must keep the stylesheet brace-balanced`,
+  );
+}
 
 console.log("userscript metadata and adaptive-title CSS checks passed");
