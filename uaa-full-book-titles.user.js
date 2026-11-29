@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UAA 书名完整显示与卡片自适应
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.3.1-dev.23
+// @version      1.3.1-dev.24
 // @description  （开发版）完整显示 UAA 小说书名，并让列表与首页书籍卡片随长标题自动增高；收藏页可按阅读中/追更/已读完分类。
 // @author       Alan
 // @icon         data:image/x-icon;base64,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AAAAAAAAAAr8AgAK+90ACvz7AAr8/wAK/P8ACvz/AAn6+QABMEoAAAAmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAr7BgAK/BoACvwyAAr7UgAK/HQACfyXAAr8MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////4B///4AD//4AAf/8A4D/+A/gf/gP8D/wH/g/8B/4H/Af+B/wH/wf8B/8H/AP/A/wD/wP8A/8D/AP/g/wD/4H8A/+B/AP/gfwD/8D8A//A/AH/wPwB/8D8Af/gfAH/4H4P/+B/////f///////////////8=
@@ -1214,8 +1214,10 @@
       if (chapter && chapter.novelId) {
         clearInterval(timer);
         const map = loadProgress();
+        /* no 是全书绝对章号（跨卷连续），chapterCount 是全书总章数，避免按标题里的「第N章」误算。 */
         const no = Number(chapter.no || 0);
-        map[chapter.novelId] = { no, title: chapter.title || "", ts: Date.now() };
+        const total = Number(chapter.chapterCount || 0);
+        map[chapter.novelId] = { no, total, sort: Number(chapter.sort) || 0, title: chapter.title || "", ts: Date.now() };
         saveProgress(map);
         scheduleSync();
         return;
@@ -1262,9 +1264,15 @@
       const remote = historyMap[id];
       if (!local && !remote) return "reading";
       const localNo = local ? Number(local.no) || 0 : null;
+      const localTotal = local ? Number(local.total) || 0 : 0;
       const remoteNo = chapterNo(remote);
       const resumeNo = localNo != null ? localNo : remoteNo;
       const latestNo = chapterNo(latest);
+      /* 有全书绝对章号和总章数时直接比大小，避免「每卷从第1章重新计数」把追更算成阅读中。 */
+      if (localNo != null && localTotal > 0) {
+        if (localNo < localTotal) return "reading";
+        return finished ? "finished" : "following";
+      }
       if (resumeNo == null || latestNo == null) return "reading";
       if (resumeNo < latestNo) return "reading";
       return finished ? "finished" : "following";
@@ -1321,46 +1329,171 @@
       card.classList.toggle("uaa-read", hasRead);
       card.classList.toggle("uaa-unread", !hasRead);
     };
-    /* 读到章节 / 最新章节：行式布局底部画进度条与「32/335 · 未读 303」，书架布局用封面细条。 */
-    const applyProgress = (card) => {
-      const by = card.querySelector(".cn-lcard__by");
-      const chapter = card.querySelector(".uaa-latest__ch") || card.querySelector(".cn-lcard__ch");
-      const readNo = chapterNo(by ? by.textContent.replace(/^读到[:：]/, "") : "");
-      const latestNo = chapterNo(chapter ? chapter.textContent : "");
-      if (!latestNo) return;
-      const done = readNo == null ? 0 : Math.max(0, Math.min(readNo, latestNo));
-      if (done > 0) {
-        /* 首章也留一点长度，避免进度条看起来像渲染残影。 */
-        const percent = Math.max(4, Math.min(100, Math.round((done / latestNo) * 100)));
-        card.style.setProperty("--uaa-progress", percent + "%");
-      }
-      if (uaaConfig.favLayout !== "rows") return;
-      const box = card.querySelector(".cn-lcard__in");
-      if (!box || box.querySelector(".uaa-progress")) return;
-      const row = document.createElement("div");
-      row.className = "uaa-progress";
-      const bar = document.createElement("span");
-      bar.className = "uaa-progress__bar";
-      const fill = document.createElement("i");
-      fill.className = "uaa-progress__fill";
-      bar.append(fill);
-      const text = document.createElement("span");
-      text.className = "uaa-progress__text";
-      if (done > 0) {
-        text.textContent = done + "/" + latestNo;
-        const left = Math.max(0, latestNo - done);
-        if (left > 0) {
-          const strong = document.createElement("strong");
-          strong.textContent = " · 未读 " + left;
-          text.append(strong);
+    /* ===== 章节进度：总章数与绝对章号（按目录，不按标题里的「第N章」） ===== */
+    const TOC_TTL = 30 * 24 * 60 * 60 * 1000;
+    const tocCache = {};
+    const tocKey = (id) => "uaa-toc:" + id;
+    const normText = (text) => String(text || "").replace(/\s+/g, "");
+
+    const readTocCache = (id) => {
+      if (tocCache[id]) return tocCache[id];
+      try {
+        const data = GM_getValue(tocKey(id), null);
+        if (data && data.ts && data.total && Date.now() - data.ts < TOC_TTL) {
+          tocCache[id] = data;
+          return data;
         }
-      } else {
-        /* 没读过就不重复「未读」（标题前已有圆点），只报总章数。 */
-        text.textContent = "共 " + latestNo + " 章";
-      }
-      row.append(bar, text);
-      box.append(row);
+      } catch (error) {}
+      return null;
     };
+
+    const fetchToc = (id, latestHint) => new Promise((resolve) => {
+      fetch("/novel/intro?id=" + id, { credentials: "include" })
+        .then((res) => (res.ok ? res.text() : ""))
+        .then((html) => {
+          if (!html) return resolve(null);
+          const doc = new DOMParser().parseFromString(html, "text/html");
+          const rows = [];
+          doc.querySelectorAll("#detail .ndc-row").forEach((row, index) => {
+            /* 服务端 HTML 没有 data-no（站点是运行时补的），此时目录顺序就是全书绝对章号。 */
+            const no = parseInt(row.getAttribute("data-no"), 10) || index + 1;
+            const volBox = row.closest(".ndc-vol");
+            const volEl = volBox ? volBox.querySelector(".ndc-vol__t") : null;
+            rows.push({
+              no,
+              title: (row.getAttribute("title") || (row.querySelector(".ndc-name") ? row.querySelector(".ndc-name").textContent : "")).trim(),
+              vol: volEl ? volEl.textContent.trim() : "",
+            });
+          });
+          const declared = parseInt((html.match(/全\s*(\d+)\s*章/) || [])[1], 10) || 0;
+          if (!rows.length && !declared) return resolve(null);
+          const data = { ts: Date.now(), total: rows.length || declared, rows, latest: latestHint };
+          tocCache[id] = data;
+          try { GM_setValue(tocKey(id), data); } catch (error) {}
+          resolve(data);
+        })
+        .catch(() => resolve(null));
+    });
+
+    /* 把「读到」的章节标题落回目录里的绝对章号；多卷同名章节用卷名消歧。 */
+    const matchChapterNo = (toc, readText) => {
+      const text = normText(readText);
+      if (!text) return null;
+      const rows = toc.rows || [];
+      let hits = rows.filter((row) => row.title && normText(row.title) === text);
+      if (!hits.length) hits = rows.filter((row) => row.title && text.indexOf(normText(row.title)) >= 0);
+      if (!hits.length) return null;
+      if (hits.length > 1) {
+        const byVol = hits.filter((row) => {
+          const volName = normText(row.vol).replace(/^第[一二三四五六七八九十百零\d]+卷/, "");
+          return volName && text.indexOf(volName) >= 0;
+        });
+        return byVol.length === 1 ? byVol[0].no : null;
+      }
+      return hits[0].no;
+    };
+
+    const progressOf = (id, readText) => {
+      const local = localProgress[id];
+      const localTotal = Number(local && local.total) || 0;
+      if (localTotal > 0) {
+        const done = Math.max(0, Math.min(Number(local.no) || 0, localTotal));
+        return { done, total: localTotal };
+      }
+      const toc = readTocCache(id);
+      if (!toc) return null;
+      const no = matchChapterNo(toc, readText);
+      return { done: no == null ? 0 : Math.max(0, Math.min(no, toc.total)), total: toc.total };
+    };
+
+    /* 行式布局写进度条 + 「93/103 · 未读 10」，书架布局只写 --uaa-progress 给封面细条。 */
+    const renderProgress = (card, info) => {
+      const rowsLayout = uaaConfig.favLayout === "rows";
+      let row = card.querySelector(".uaa-progress");
+      if (!rowsLayout || !info) {
+        if (row) row.remove();
+      } else {
+        if (!row) {
+          const box = card.querySelector(".cn-lcard__in");
+          if (!box) return;
+          row = document.createElement("div");
+          row.className = "uaa-progress";
+          const bar = document.createElement("span");
+          bar.className = "uaa-progress__bar";
+          const fill = document.createElement("i");
+          fill.className = "uaa-progress__fill";
+          bar.append(fill);
+          const text = document.createElement("span");
+          text.className = "uaa-progress__text";
+          row.append(bar, text);
+          box.append(row);
+        }
+        const textEl = row.querySelector(".uaa-progress__text");
+        textEl.textContent = "";
+        if (info.done > 0) {
+          textEl.append(document.createTextNode(info.done + "/" + info.total));
+          const left = Math.max(0, info.total - info.done);
+          if (left > 0) {
+            const strong = document.createElement("strong");
+            strong.textContent = " · 未读 " + left;
+            textEl.append(strong);
+          }
+        } else {
+          textEl.textContent = "共 " + info.total + " 章";
+        }
+      }
+      if (info && info.done > 0) {
+        /* 首章也留一点长度，避免进度条看起来像渲染残影。 */
+        const percent = Math.max(4, Math.min(100, Math.round((info.done / info.total) * 100)));
+        card.style.setProperty("--uaa-progress", percent + "%");
+      } else {
+        card.style.removeProperty("--uaa-progress");
+      }
+    };
+
+    const cardReadText = (card) => {
+      const by = card.querySelector(".cn-lcard__by");
+      return by ? by.textContent.replace(/^读到[:：]/, "") : "";
+    };
+
+    const refreshProgress = () => {
+      document.querySelectorAll("#uaa-fav-all .cl-card, #favGridN .cl-card").forEach((card) => {
+        const id = cardId(card);
+        if (!id) return;
+        renderProgress(card, progressOf(id, cardReadText(card)));
+      });
+    };
+
+    /* 目录按需抓取：先读本地缓存，缺失时逐本拉详情页（串行 + 间隔），取到就刷新进度。 */
+    let tocQueueStarted = false;
+    const prefetchTocs = (cards) => {
+      if (tocQueueStarted) return;
+      tocQueueStarted = true;
+      const ids = [];
+      const seen = {};
+      cards.forEach((card) => {
+        const id = card.id;
+        if (!id || seen[id]) return;
+        seen[id] = 1;
+        const local = localProgress[id];
+        if (local && Number(local.total) > 0) return;
+        const cached = readTocCache(id);
+        if (cached && (!cached.latest || !card.latest || cached.latest === card.latest)) return;
+        ids.push({ id, latest: card.latest || "" });
+      });
+      if (!ids.length) return;
+      let index = 0;
+      const step = () => {
+        if (index >= ids.length) return;
+        const item = ids[index++];
+        fetchToc(item.id, item.latest).then(() => {
+          refreshProgress();
+          setTimeout(step, 120);
+        });
+      };
+      setTimeout(step, 400);
+    };
+
     const applyCardLayout = (card) => {
       if (card.getAttribute("data-uaa-layout") === "1") return;
       card.setAttribute("data-uaa-layout", "1");
@@ -1393,7 +1526,7 @@
       const clone = card.cloneNode(true);
       applyResume(clone, resumeText);
       applyCardLayout(clone);
-      applyProgress(clone);
+      renderProgress(clone, progressOf(id, resumeText));
       return {
         id,
         title: card.getAttribute("data-title") || "",
@@ -1509,11 +1642,14 @@
             card.category = classify(card.id, card.latest, card.finished);
           });
           grid.querySelectorAll(".cl-card").forEach((card) => {
-            applyResume(card, resumeTextOf(cardId(card)));
+            const cardIdValue = cardId(card);
+            applyResume(card, resumeTextOf(cardIdValue));
             applyCardLayout(card);
-            applyProgress(card);
+            renderProgress(card, progressOf(cardIdValue, resumeTextOf(cardIdValue)));
           });
           buildTabs(grid, cards);
+          refreshProgress();
+          prefetchTocs(cards);
         });
       });
       if (syncConfigured()) {

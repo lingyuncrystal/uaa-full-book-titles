@@ -224,7 +224,13 @@ assert.match(
 assert.match(source, /--uaa-progress/, "progress bar value must be written by the script");
 assert.match(source, /data-uaa-layout/, "settings panel must expose the layout selector");
 assert.match(source, /applyResume/, "resume state must also be written as classes");
-assert.match(source, /applyProgress/, "reading progress must be computed for the shelf view");
+assert.match(source, /renderProgress/, "reading progress must be rendered from TOC data");
+assert.match(source, /progressOf/, "reading progress must come from the TOC / recorded absolute chapter number");
+assert.match(source, /fetchToc/, "the chapter list must be fetched instead of parsed from the card title");
+assert.match(source, /#detail \.ndc-row/, "the TOC rows carry data-no (absolute chapter number)");
+assert.match(source, /data-no/, "absolute chapter numbers come from the data-no attribute");
+assert.match(source, /chapter\.chapterCount/, "the chapter page must record the book's total chapter count");
+assert.match(source, /uaa-toc:/, "fetched TOCs must be cached per book");
 /* 布局样式用 !important 接管容器 display，Tab 显隐必须用内联 !important 才能生效。 */
 assert.match(
   source,
@@ -279,5 +285,11 @@ assert.match(
   /html\[data-theme="light"\] #uaa-fav-all \.cl-card \.uaa-progress__bar\s*\{[^}]*background:\s*rgba\(31, 29, 36, 0\.12\) !important;/s,
   "the progress track must be visible on a light background",
 );
+
+/* 目录解析：站点服务端 HTML 不带 data-no，按目录顺序兜底；总章数兜底「全 N 章」。 */
+assert.match(source, /index \+ 1/, "TOC row order must be the fallback absolute chapter number");
+assert.match(source, /全\\s\*\(\\d\+\)\\s\*章/, "the declared chapter total must be a fallback");
+assert.match(source, /cached\.latest === card\.latest/, "a book with new chapters must refresh its cached TOC");
+assert.match(source, /const localTotal = local \? Number\(local\.total\)/s, "classification must prefer the absolute local position");
 
 console.log("userscript metadata and adaptive-title CSS checks passed");
