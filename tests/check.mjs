@@ -291,7 +291,8 @@ assert.match(source, /index \+ 1/, "TOC row order must be the fallback absolute 
 assert.match(source, /全\\s\*\(\\d\+\)\\s\*章/, "the declared chapter total must be a fallback");
 assert.match(source, /cached\.latest === card\.latest/, "a book with new chapters must refresh its cached TOC");
 assert.match(source, /const info = progressOf\(id, resumeTextOf\(id\)\)/, "classification must reuse the TOC-based progress");
-assert.match(source, /if \(info\.done < info\.total\) return "reading"/, "classification must compare absolute read position with the real total");
+assert.match(source, /const reached = Math\.max\(info\.max, info\.done\)/, "classification must use the watermark (max) so re-reading an old chapter cannot demote a caught-up book");
+assert.match(source, /if \(reached < info\.total\) return "reading"/, "classification must compare the watermark with the real total");
 assert.match(source, /const reclassify = \(\)/, "tabs must be reclassified once TOC data arrives");
 
 /* 章节页：只有滚到本章底部（并在底部停留片刻）才写入进度。 */
@@ -304,5 +305,25 @@ assert.match(source, /document\.addEventListener\("scroll", schedule, true\)/, "
 assert.match(source, /commitChapterProgress/, "the progress write must go through one helper");
 assert.match(source, /uaa-read-toast/, "recording must give visible feedback");
 assert.ok(!/\n  recordChapterProgress\(\);/.test(source.split("const recordChapterProgress = () => {")[1].split("recordChapterProgress();")[0]), "the recorder must not commit synchronously");
+
+
+/* 同步可靠性（1.3.1-dev.27）：卸载兜底上传、收藏页回写、水位线、失败可见、If-Match。 */
+assert.match(source, /uaa-webdav-state/, "sync failures must be persisted, not swallowed");
+assert.match(source, /window\.addEventListener\("pagehide", flushOnLeave\)/, "a chapter page can be unloaded before the debounce fires, so the push must be flushed on pagehide");
+assert.match(source, /visibilityState === "hidden"/, "the flush must also run when the tab is hidden");
+assert.match(source, /const pushMerged = async/, "uploads must retry through one merge helper");
+assert.match(source, /If-Match/, "uploads must carry If-Match so a stale map cannot overwrite another device");
+assert.match(source, /result\.status !== 412 && result\.status !== 409 && result\.status !== 428/, "conflicting uploads must be retried after re-merging");
+assert.match(source, /const diverged = !!remote && signatureOf\(loadProgress\(\)\) !== signatureOf\(remote\.map\)/, "the collection page must write back when its local records diverge from the remote file");
+assert.match(source, /const reconcileFromHistory = \(/, "the account-level history must be able to heal a lagging local record");
+assert.match(source, /const normalizeEntry = \(/, "progress entries must be normalised before merging");
+assert.match(source, /total: next\.total \|\| prev\.total/, "the merge must keep total instead of dropping it");
+assert.match(source, /const max = Math\.max\(no, previous \? previous\.max : 0\)/, "writing a chapter must keep the watermark");
+assert.match(source, /const left = Math\.max\(0, info\.total - Math\.max\(info\.max, info\.done\)\)/, "未读 must be counted from the watermark");
+assert.match(source, /· 已追平/, "a caught-up book re-read from an early chapter must still show it is caught up");
+assert.match(source, /const refreshResume = \(/, "the resume line must be redrawn after reconciliation");
+assert.match(source, /data-uaa-diag/, "the settings panel must offer a sync diagnosis");
+assert.match(source, /SYNC_MIN_GAP/, "uploads must be rate limited (the WebDAV provider caps request frequency)");
+assert.match(source, /const signature = progressSignature\(\);\n    if \(signature === lastPushedSignature\) return;/, "an unchanged map must not be uploaded again");
 
 console.log("userscript metadata and adaptive-title CSS checks passed");

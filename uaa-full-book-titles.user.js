@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UAA 书名完整显示与卡片自适应
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.3.1-dev.26
+// @version      1.3.1-dev.27
 // @description  （开发版）完整显示 UAA 小说书名，并让列表与首页书籍卡片随长标题自动增高；收藏页可按阅读中/追更/已读完分类。
 // @author       Alan
 // @icon         data:image/x-icon;base64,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AAAAAAAAAAr8AgAK+90ACvz7AAr8/wAK/P8ACvz/AAn6+QABMEoAAAAmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAr7BgAK/BoACvwyAAr7UgAK/HQACfyXAAr8MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////4B///4AD//4AAf/8A4D/+A/gf/gP8D/wH/g/8B/4H/Af+B/wH/wf8B/8H/AP/A/wD/wP8A/8D/AP/g/wD/4H8A/+B/AP/gfwD/8D8A//A/AH/wPwB/8D8Af/gfAH/4H4P/+B/////f///////////////8=
@@ -976,6 +976,23 @@
       margin-top: 3px !important;
     }
 
+    #uaa-settings .uaa-sync-state {
+      margin-top: 10px !important;
+      padding: 8px 10px !important;
+      border-radius: 8px !important;
+      white-space: pre-wrap !important;
+      word-break: break-word !important;
+      background: rgba(255, 255, 255, 0.06) !important;
+      color: rgba(232, 230, 236, 0.9) !important;
+      font-size: 12px !important;
+      line-height: 1.6 !important;
+    }
+
+    #uaa-settings .uaa-sync-state.is-error {
+      background: rgba(255, 45, 85, 0.16) !important;
+      color: #ffd7de !important;
+    }
+
     #uaa-settings .uaa-settings__foot {
       display: flex !important;
       gap: 8px !important;
@@ -1088,6 +1105,7 @@
   };
   /* ===== 阅读进度同步（坚果云 WebDAV） ===== */
   const SYNC_KEY = "uaa-webdav";
+  const SYNC_STATE_KEY = "uaa-webdav-state";
   const loadSyncConfig = () => {
     try { return GM_getValue(SYNC_KEY, {}) || {}; } catch (error) { return {}; }
   };
@@ -1100,24 +1118,73 @@
     const cfg = loadSyncConfig();
     return !!(cfg.url && cfg.user && cfg.pass && cfg.enabled !== false);
   };
-  const mergeProgress = (current, incoming) => {
-    Object.keys(incoming || {}).forEach((id) => {
-      const item = incoming[id];
-      if (!item || typeof item !== "object") return;
-      const previous = current[id];
-      const no = Number(item.no) || 0;
-      if (!previous || (Number(item.ts) || 0) > (Number(previous.ts) || 0)) {
-        current[id] = { no, title: item.title || "", ts: Number(item.ts) || Date.now() };
-      }
-    });
-    return current;
+  /* 同步结果必须落盘：失败静默就会变成「另一台永远少一章」而没人知道原因。 */
+  const loadSyncState = () => {
+    try { return GM_getValue(SYNC_STATE_KEY, {}) || {}; } catch (error) { return {}; }
   };
-  const webdavRequest = (method, payload, urlOverride, timeoutMs) => new Promise((resolve, reject) => {
+  const saveSyncState = (patch) => {
+    const next = Object.assign({}, loadSyncState(), patch);
+    try { GM_setValue(SYNC_STATE_KEY, next); } catch (error) {}
+    return next;
+  };
+  const recordSyncFailure = (error) => saveSyncState({
+    lastSync: Date.now(),
+    ok: false,
+    error: (error && error.message) || String(error || "未知错误"),
+  });
+  /* 进度条目：no=最近阅读点，max=历史最高已读章号（水位线），total=全书总章数，ts=最近阅读点写入时间。
+     旧版本只有 {no,total,ts}，读取时按 max≥no 补齐，不需要迁移代码。 */
+  const normalizeEntry = (item) => {
+    if (!item || typeof item !== "object") return null;
+    const no = Math.max(0, Number(item.no) || 0);
+    return {
+      no,
+      max: Math.max(no, Number(item.max) || 0),
+      total: Math.max(0, Number(item.total) || 0),
+      sort: Number(item.sort) || 0,
+      title: item.title || "",
+      ts: Number(item.ts) || 0,
+    };
+  };
+  /* 合并：先比水位线（谁读得更远谁赢），再比时间。重读旧章不会把已追平的书拉低，也不会被落后设备改写。 */
+  const mergeProgress = (current, incoming) => {
+    let changed = false;
+    Object.keys(incoming || {}).forEach((id) => {
+      const next = normalizeEntry(incoming[id]);
+      if (!next) return;
+      const prev = normalizeEntry(current[id]);
+      if (!prev) {
+        current[id] = next;
+        changed = true;
+        return;
+      }
+      const newer = next.max > prev.max || (next.max === prev.max && next.ts > prev.ts);
+      if (!newer) return;
+      current[id] = {
+        no: next.no,
+        max: next.max,
+        /* 合并不许丢字段：旧代码只留 {no,title,ts}，拉取后总章数得靠重抓目录兜底，抓失败就少算一章。 */
+        total: next.total || prev.total,
+        sort: next.sort || prev.sort,
+        title: next.title || prev.title,
+        ts: next.ts || prev.ts,
+      };
+      changed = true;
+    });
+    return changed;
+  };
+  const headerOf = (res, name) => {
+    const raw = String((res && res.responseHeaders) || "");
+    const match = raw.match(new RegExp("^" + name + ":\\s*(.+)$", "im"));
+    return match ? match[1].trim().replace(/^W\//, "").replace(/"/g, "") : "";
+  };
+  const webdavRequest = (method, payload, urlOverride, timeoutMs, extraHeaders) => new Promise((resolve, reject) => {
     const cfg = loadSyncConfig();
     const target = urlOverride || cfg.url;
     if (!target || !cfg.user || !cfg.pass) return reject(new Error("WebDAV 未配置"));
     const headers = { Authorization: "Basic " + btoa(cfg.user + ":" + cfg.pass) };
     if (payload != null) headers["Content-Type"] = "application/json";
+    Object.keys(extraHeaders || {}).forEach((key) => { if (extraHeaders[key]) headers[key] = extraHeaders[key]; });
     const limit = timeoutMs || 15000;
     let settled = false;
     const timer = setTimeout(() => {
@@ -1142,67 +1209,149 @@
       onerror: () => finish(() => reject(new Error("网络错误（" + method + "）：请确认 ScriptCat 已允许访问 dav.jianguoyun.com"))),
     });
   });
+  /* 返回 { map, etag, exportedAt }；读取失败返回 null，调用方据此拒绝上传，避免用空表覆盖云端。 */
   const pullRemote = async () => {
     try {
       const res = await webdavRequest("GET");
-      if (res.status === 404) return {};
-      if (res.status !== 200) return null;
+      if (res.status === 404) return { map: {}, etag: "", exportedAt: "" };
+      if (res.status === 401) { recordSyncFailure(new Error("账号或应用密码错误（401）")); return null; }
+      if (res.status !== 200) { recordSyncFailure(new Error("读取远程记录失败（HTTP " + res.status + "）")); return null; }
       const parsed = JSON.parse(res.responseText || "{}");
-      return parsed.progress || parsed || {};
-    } catch (error) { return null; }
+      return { map: parsed.progress || parsed || {}, etag: headerOf(res, "ETag"), exportedAt: parsed.exportedAt || "" };
+    } catch (error) {
+      recordSyncFailure(error);
+      return null;
+    }
   };
+  /* 最近一次成功读取到的远程版本号，卸载兜底上传时带着它，冲突宁可让服务器拒绝也不要覆盖别的设备。 */
+  let remoteEtag = "";
+  let dirReady = false;
   const ensureParentDir = async () => {
+    if (dirReady) return;
     const cfg = loadSyncConfig();
     if (!cfg.url) return;
     let url;
     try { url = new URL(cfg.url); } catch (error) { return; }
     const dir = url.pathname.replace(/[^/]*$/, "");
-    if (!dir || dir === "/" || dir === "/dav/") return;
+    if (!dir || dir === "/" || dir === "/dav/") { dirReady = true; return; }
     const dirUrl = url.origin + dir;
     try {
       const res = await webdavRequest("MKCOL", null, dirUrl, 5000);
       if (res.status === 401) throw new Error("账号或应用密码错误");
     } catch (error) {
       if (error && error.message === "账号或应用密码错误") throw error;
-      // MKCOL 不被某些脚本管理器支持时忽略，由后续 PUT 的结果兜底。
+      /* MKCOL 不被某些脚本管理器支持时忽略，由后续 PUT 兜底；成功过一次就不再重复请求，省配额。 */
     }
+    dirReady = true;
   };
-  const pushRemote = async () => {
-    await ensureParentDir();
-    const progress = loadProgress();
-    const res = await webdavRequest("PUT", JSON.stringify({ exportedAt: new Date().toISOString(), progress }, null, 2));
-    if (res.status >= 200 && res.status < 300) return true;
-    if (res.status === 401) throw new Error("账号或应用密码错误");
+  const putRemote = async (etag) => {
+    const payload = JSON.stringify({ exportedAt: new Date().toISOString(), progress: loadProgress() }, null, 2);
+    const res = await webdavRequest("PUT", payload, null, 15000, etag ? { "If-Match": etag } : null);
+    if (res.status >= 200 && res.status < 300) return { ok: true, etag: headerOf(res, "ETag") };
+    if (res.status === 401) throw new Error("账号或应用密码错误（401）");
     if (res.status === 404) throw new Error("路径不存在（HTTP 404）：请确认 WebDAV 地址在坚果云中可写，例如 https://dav.jianguoyun.com/dav/uaa/uaa-read-progress.json");
-    throw new Error("HTTP " + res.status);
+    return { ok: false, status: res.status };
+  };
+  /* 上传：带 If-Match 防止覆盖别的设备刚写进去的进度；冲突就重新拉取合并再写，最多三轮。 */
+  const pushMerged = async (etag) => {
+    await ensureParentDir();
+    let currentEtag = etag || "";
+    let lastError = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const result = await putRemote(currentEtag);
+      if (result.ok) {
+        remoteEtag = result.etag || currentEtag;
+        return true;
+      }
+      if (result.status !== 412 && result.status !== 409 && result.status !== 428) {
+        throw new Error("HTTP " + result.status);
+      }
+      const fresh = await pullRemote();
+      if (!fresh) throw new Error("上传冲突（HTTP " + result.status + "）后重新读取远程记录失败");
+      const map = loadProgress();
+      if (mergeProgress(map, fresh.map)) saveProgress(map);
+      currentEtag = fresh.etag;
+      lastError = new Error("远程文件已被其他设备更新（HTTP " + result.status + "），已重新合并");
+    }
+    throw lastError || new Error("上传冲突，重试三轮仍未成功");
   };
   const syncProgress = async (direction) => {
     const needPull = direction === "pull" || direction === "both";
     const needPush = direction === "push" || direction === "both";
-    let remote = null;
-    if (needPull || needPush) {
-      remote = await pullRemote();
-      if (remote) {
-        const current = loadProgress();
-        mergeProgress(current, remote);
-        saveProgress(current);
+    const remote = needPull || needPush ? await pullRemote() : null;
+    if (remote) {
+      remoteEtag = remote.etag || remoteEtag;
+      const current = loadProgress();
+      if (mergeProgress(current, remote.map)) saveProgress(current);
+    }
+    /* 收藏页只拉不推会让云端永远停在旧记录（书追完后不再有章节页触发上传）：
+       合并后只要本地与云端内容仍不一致（本地更新），就回写一次。 */
+    const diverged = !!remote && signatureOf(loadProgress()) !== signatureOf(remote.map);
+    if (needPush || diverged) {
+      if (!remote) {
+        if (needPush) throw new Error("读取远程记录失败，已取消上传以避免覆盖；请检查网络或权限");
+      } else {
+        try {
+          await pushMerged(remote.etag);
+        } catch (error) {
+          recordSyncFailure(error);
+          throw error;
+        }
       }
     }
-    if (needPush) {
-      if (remote === null) {
-        throw new Error("读取远程记录失败，已取消上传以避免覆盖；请检查网络或权限");
-      }
-      await ensureParentDir();
-      await pushRemote();
-    }
+    if (remote) saveSyncState({ lastSync: Date.now(), ok: true, error: "", exportedAt: remote.exportedAt || "" });
     return loadProgress();
   };
+  /* 章节页读完一章就可能被导航卸载：2 秒防抖等不到，必须自己留一条卸载兜底。
+     坚果云对 WebDAV 有限流，连读多章时合并成一次 PUT（最短间隔 8 秒），内容没变就不发。 */
+  const SYNC_DEBOUNCE = 1200;
+  const SYNC_MIN_GAP = 8000;
   let syncTimer = null;
-  const scheduleSync = () => {
+  let pendingSync = false;
+  let lastPushAt = 0;
+  let lastPushedSignature = "";
+  const signatureOf = (map) => Object.keys(map || {}).sort()
+    .map((id) => {
+      const entry = normalizeEntry(map[id]);
+      return entry ? id + ":" + entry.no + ":" + entry.max + ":" + entry.ts : "";
+    })
+    .join("|");
+  const progressSignature = () => signatureOf(loadProgress());
+  const flushSync = () => {
+    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+    if (!pendingSync) return;
+    pendingSync = false;
     if (!syncConfigured()) return;
-    if (syncTimer) clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => { syncProgress("push").catch(() => {}); }, 2000);
+    const signature = progressSignature();
+    if (signature === lastPushedSignature) return;
+    syncProgress("push").then(() => { lastPushedSignature = signature; }).catch(() => {});
   };
+  const scheduleSync = (delayMs) => {
+    if (!syncConfigured()) return;
+    pendingSync = true;
+    const gap = Math.max(0, SYNC_MIN_GAP - (Date.now() - lastPushAt));
+    const wait = Math.max(SYNC_DEBOUNCE, gap, Number(delayMs) || 0);
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => { lastPushAt = Date.now(); flushSync(); }, wait);
+  };
+  /* 页面隐藏/卸载时补一次上传：GM_xmlhttpRequest 由扩展后台发出，标签页关掉也常能写完。
+     这里不先 GET，直接 PUT 本地合并结果，并带上最近一次读到的 ETag，冲突时让服务器拒绝而不是覆盖别人。 */
+  const flushOnLeave = () => {
+    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+    if (!pendingSync) return;
+    pendingSync = false;
+    if (!syncConfigured()) return;
+    lastPushedSignature = progressSignature();
+    putRemote(remoteEtag).then((result) => {
+      saveSyncState(result.ok
+        ? { lastSync: Date.now(), ok: true, error: "" }
+        : { lastSync: Date.now(), ok: false, error: "离开页面时上传失败（HTTP " + result.status + "），下次打开会自动补传" });
+    }).catch((error) => { recordSyncFailure(error); });
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushOnLeave();
+  });
+  window.addEventListener("pagehide", flushOnLeave);
 
   /* ===== 章节页：读到章节底部才记为已读 ===== */
   const CHAPTER_TAIL_GAP = 32;
@@ -1239,10 +1388,13 @@
 
   const commitChapterProgress = (chapter) => {
     const map = loadProgress();
-    /* no 是全书绝对章号（跨卷连续），chapterCount 是全书总章数，避免按标题里的「第N章」误算。 */
+    /* no 是全书绝对章号（跨卷连续），chapterCount 是全书总章数，避免按标题里的「第N章」误算。
+       max 是历史最高已读章号（水位线）：重读旧章时 no 会变小，max 不会，未读章数按 max 算才不会虚增。 */
     const no = Number(chapter.no || 0);
     const total = Number(chapter.chapterCount || 0);
-    map[chapter.novelId] = { no, total, sort: Number(chapter.sort) || 0, title: chapter.title || "", ts: Date.now() };
+    const previous = normalizeEntry(map[chapter.novelId]);
+    const max = Math.max(no, previous ? previous.max : 0);
+    map[chapter.novelId] = { no, max, total: total || (previous ? previous.total : 0), sort: Number(chapter.sort) || 0, title: chapter.title || "", ts: Date.now() };
     saveProgress(map);
     scheduleSync();
     showReadToast("已记下进度：" + (chapter.title || "第 " + no + " 章"));
@@ -1390,8 +1542,10 @@
       /* 有全书绝对章号 / 目录总数时直接比大小，避免「每卷从第1章重新计数」把追更算成阅读中。 */
       const info = progressOf(id, resumeTextOf(id));
       if (info && info.total > 0) {
-        if (!info.done) return "reading";
-        if (info.done < info.total) return "reading";
+        /* 分类看水位线：追平过就算追更，重读旧章不会把书退回「阅读中」。 */
+        const reached = Math.max(info.max, info.done);
+        if (!reached) return "reading";
+        if (reached < info.total) return "reading";
         return finished ? "finished" : "following";
       }
       const localNo = local ? Number(local.no) || 0 : null;
@@ -1435,6 +1589,33 @@
       };
       step(1);
     });
+
+    /* 账号级浏览历史是跨浏览器共享的「最新事实」：本地记录落后时（例如另一台读到了末章、
+       但那次上传被页面卸载掐掉），直接用水位线补齐并把本地推回云端，避免永久卡在「未读 1」。 */
+    const reconcileFromHistory = () => {
+      let changed = false;
+      Object.keys(historyMap).forEach((id) => {
+        const entry = normalizeEntry(localProgress[id]);
+        if (!entry) return;
+        const toc = readTocCache(id);
+        /* 目录里认不出这个标题时（站点改了章节名/目录还没抓回来）宁可不动，也不写一个猜出来的章号。 */
+        const no = toc ? matchChapterNo(toc, historyMap[id]) : null;
+        if (no == null) return;
+        const total = entry.total || (toc ? toc.total : 0);
+        if (no > entry.max) {
+          /* 账号历史比本地更靠后：抬水位线，最近阅读点也跟着走。 */
+          localProgress[id] = { no, max: no, total, sort: entry.sort, title: historyMap[id], ts: Date.now() };
+          changed = true;
+        } else if (no === entry.no && !entry.title && historyMap[id]) {
+          /* 同一章但本地没存标题（旧记录只有 no）：补上标题，让「读到」显示正确。
+             标题都不同时不动手——分卷书同名的章节很多，猜错比不填更糟。 */
+          localProgress[id] = { no: entry.no, max: entry.max, total, sort: entry.sort, title: historyMap[id], ts: entry.ts };
+          changed = true;
+        }
+      });
+      if (changed) saveProgress(localProgress);
+      return changed;
+    };
 
     const resumeTextOf = (id) => {
       const local = localProgress[id];
@@ -1518,17 +1699,21 @@
       return hits[0].no;
     };
 
+    /* done=最近阅读点（进度条与「读到」按它走），max=历史最高已读章号（「未读」按它算）。
+       两者分开后：重读旧章不会让未读暴涨，落后设备也不会把已追平的书显示成未读 N。 */
     const progressOf = (id, readText) => {
-      const local = localProgress[id];
-      const localTotal = Number(local && local.total) || 0;
+      const local = normalizeEntry(localProgress[id]);
+      const localTotal = local ? local.total : 0;
       if (localTotal > 0) {
-        const done = Math.max(0, Math.min(Number(local.no) || 0, localTotal));
-        return { done, total: localTotal };
+        const done = Math.max(0, Math.min(local.no, localTotal));
+        const max = Math.max(done, Math.min(local.max, localTotal));
+        return { done, max, total: localTotal };
       }
       const toc = readTocCache(id);
       if (!toc) return null;
       const no = matchChapterNo(toc, readText);
-      return { done: no == null ? 0 : Math.max(0, Math.min(no, toc.total)), total: toc.total };
+      const done = no == null ? 0 : Math.max(0, Math.min(no, toc.total));
+      return { done, max: done, total: toc.total };
     };
 
     /* 行式布局写进度条 + 「93/103 · 未读 10」，书架布局只写 --uaa-progress 给封面细条。 */
@@ -1557,11 +1742,17 @@
         textEl.textContent = "";
         if (info.done > 0) {
           textEl.append(document.createTextNode(info.done + "/" + info.total));
-          const left = Math.max(0, info.total - info.done);
+          /* 未读按水位线 max 算：读到第 251 章但曾经追平过，就不再显示「未读 1」。 */
+          const left = Math.max(0, info.total - Math.max(info.max, info.done));
           if (left > 0) {
             const strong = document.createElement("strong");
             strong.textContent = " · 未读 " + left;
             textEl.append(strong);
+          } else if (info.done < info.total) {
+            /* 进度条按最近阅读点走，未读按水位线算：曾经追平、现在回看旧章时把状态写清楚。 */
+            const done = document.createElement("strong");
+            done.textContent = " · 已追平";
+            textEl.append(done);
           }
         } else {
           textEl.textContent = "共 " + info.total + " 章";
@@ -1588,6 +1779,13 @@
         renderProgress(card, progressOf(id, cardReadText(card)));
       });
     };
+    /* 对账把本地记录抬高之后，「读到」那一行也得重画，否则数字变了文案还是旧的。 */
+    const refreshResume = () => {
+      document.querySelectorAll("#uaa-fav-all .cl-card, #favGridN .cl-card").forEach((card) => {
+        const id = cardId(card);
+        if (id) applyResume(card, resumeTextOf(id));
+      });
+    };
 
     /* 目录按需抓取：先读本地缓存，缺失时逐本拉详情页（串行 + 间隔），取到就刷新进度。 */
     let tocQueueStarted = false;
@@ -1600,10 +1798,15 @@
         const id = card.id;
         if (!id || seen[id]) return;
         seen[id] = 1;
-        const local = localProgress[id];
-        if (local && Number(local.total) > 0) return;
+        const local = normalizeEntry(localProgress[id]);
         const cached = readTocCache(id);
-        if (cached && (!cached.latest || !card.latest || cached.latest === card.latest)) return;
+        /* 本地记录和账号历史里的「续读」章节不一致时必须抓一次目录：分卷书的第N章不能直接比大小，
+           没有目录就没法判断到底是谁更新（这正是「另一台读到 252，这台还停在 251」的场景）。 */
+        const history = historyMap[id] || "";
+        const stale = history && local && local.title && normText(history).indexOf(normText(local.title)) < 0;
+        const needsTotal = !local || !local.total;
+        if (!needsTotal && !stale) return;
+        if (cached && !stale && (!cached.latest || !card.latest || cached.latest === card.latest)) return;
         ids.push({ id, latest: card.latest || "" });
       });
       if (!ids.length) return;
@@ -1709,7 +1912,12 @@
           const holder = document.createElement("div");
           holder.innerHTML = card.html;
           const el = holder.firstElementChild;
-          if (el) view.appendChild(el);
+          if (el) {
+            /* 卡片 html 是收集时拍的快照：插进视图前按当前进度重画，切换 Tab 才不会回到旧文案。 */
+            applyResume(el, resumeTextOf(card.id));
+            renderProgress(el, progressOf(card.id, resumeTextOf(card.id)));
+            view.appendChild(el);
+          }
         });
       view.querySelectorAll("img[data-src]").forEach((img) => {
         const src = img.getAttribute("data-src");
@@ -1780,6 +1988,14 @@
     /* 目录/总章数抓回来后重新分类：分卷书的「追更 / 阅读中」会随之纠正。 */
     const reclassify = () => {
       if (!cardsRef.length) return;
+      /* 目录抓回来后补一次历史对账：本地落后于账号历史时把水位线抬上去。 */
+      const healed = reconcileFromHistory();
+      if (healed) {
+        localProgress = loadProgress();
+        refreshResume();
+        refreshProgress();
+        if (syncConfigured()) syncProgress("push").catch(() => {});
+      }
       let changed = false;
       cardsRef.forEach((card) => {
         const next = classify(card.id, card.latest, card.finished);
@@ -1788,7 +2004,10 @@
           changed = true;
         }
       });
-      if (!changed) return;
+      if (!changed) {
+        if (healed) { refreshResume(); refreshProgress(); }
+        return;
+      }
       const counts = countOf(cardsRef);
       if (tabsBar) {
         tabsBar.querySelectorAll("[data-uaa-tab]").forEach((button) => {
@@ -1805,6 +2024,8 @@
     const run = (grid) => {
       const proceed = () => loadHistory().then(() => {
         localProgress = loadProgress();
+        /* 目录缓存已有时先按历史补齐一次；没有目录的等 prefetchTocs 抓回来后在 reclassify 里再补。 */
+        const healed = reconcileFromHistory();
         const prepare = uaaConfig.favCrossPage ? collectCardsAllPages() : Promise.resolve(collectCards());
         prepare.then((cards) => {
           cards.forEach((card) => {
@@ -1819,6 +2040,8 @@
           buildTabs(grid, cards);
           refreshProgress();
           prefetchTocs(cards);
+          /* 本地比云端新（或按历史补齐过）就回写，收藏页从此也是双向同步。 */
+          if (healed && syncConfigured()) syncProgress("push").catch(() => {});
         });
       });
       if (syncConfigured()) {
@@ -1900,8 +2123,10 @@
           '<label class="uaa-settings__field"><span>WebDAV 文件地址</span><input type="text" data-uaa-dav="url" value="' + (davConfig.url || "https://dav.jianguoyun.com/dav/uaa/uaa-read-progress.json") + '"></label>' +
           '<label class="uaa-settings__field"><span>账号（坚果云邮箱）</span><input type="text" data-uaa-dav="user" value="' + (davConfig.user || "") + '"></label>' +
           '<label class="uaa-settings__field"><span>应用密码（在坚果云安全选项中生成，不是登录密码）</span><input type="password" data-uaa-dav="pass" value="' + (davConfig.pass || "") + '"></label>' +
-          '<label class="uaa-settings__row"><input type="checkbox" data-uaa-dav="enabled"' + (davConfig.enabled !== false ? " checked" : "") + '><span>自动同步（章节页记录后上传，收藏页打开时拉取）</span></label>' +
+          '<label class="uaa-settings__row"><input type="checkbox" data-uaa-dav="enabled"' + (davConfig.enabled !== false ? " checked" : "") + '><span>自动同步（记录后合并上传；收藏页打开时拉取并由较新的一方回写）</span></label>' +
+          '<div class="uaa-sync-state" data-uaa-sync-state></div>' +
           '<div class="uaa-settings__foot"><button type="button" data-uaa-sync>立即同步</button></div>' +
+          '<div class="uaa-settings__foot"><button type="button" data-uaa-diag>同步诊断</button></div>' +
           "</details>" +
           '<div class="uaa-settings__foot">' +
           '<button type="button" data-uaa-save>保存并刷新</button>' +
@@ -1929,6 +2154,56 @@
           saveSyncConfig(dav);
           saveUaaConfig(patch);
           location.reload();
+        });
+        const stateEl = panel.querySelector("[data-uaa-sync-state]");
+        const renderSyncState = () => {
+          if (!stateEl) return;
+          const state = loadSyncState();
+          if (!state.lastSync) {
+            stateEl.textContent = "同步状态：本机还没有同步记录。";
+            return;
+          }
+          const when = new Date(state.lastSync);
+          const stamp = when.toLocaleString("zh-CN", { hour12: false });
+          stateEl.textContent = state.ok
+            ? "同步状态：上次成功 " + stamp + "，本机共 " + Object.keys(loadProgress()).length + " 本记录。"
+            : "同步状态：上次失败 " + stamp + " —— " + (state.error || "未知错误");
+          stateEl.classList.toggle("is-error", !state.ok);
+        };
+        renderSyncState();
+        panel.querySelector("[data-uaa-diag]").addEventListener("click", () => {
+          const stateEl2 = panel.querySelector("[data-uaa-sync-state]");
+          stateEl2.textContent = "正在读取云端记录…";
+          stateEl2.classList.remove("is-error");
+          pullRemote().then((remote) => {
+            if (!remote) {
+              stateEl2.textContent = "同步诊断：读取云端失败 —— " + (loadSyncState().error || "请检查地址/账号/应用密码");
+              stateEl2.classList.add("is-error");
+              return;
+            }
+            const local = loadProgress();
+            const ids = Object.keys(Object.assign({}, local, remote.map));
+            let behind = 0;
+            const rows = ids
+              .map((id) => {
+                const l = normalizeEntry(local[id]);
+                const r = normalizeEntry(remote.map[id]);
+                const ln = l ? Math.max(l.no, l.max) : 0;
+                const rn = r ? Math.max(r.no, r.max) : 0;
+                if (ln !== rn) behind += 1;
+                const name = (l && l.title) || (r && r.title) || id;
+                return (ln === rn ? "  " : "≠ ") + name + "  本地 " + ln + " / 云端 " + rn;
+              })
+              .slice(0, 12);
+            if (!ids.length) {
+              stateEl2.textContent = "同步诊断：本地与云端都还没有阅读记录。";
+              return;
+            }
+            stateEl2.textContent = "同步诊断：本地 " + Object.keys(local).length + " 本，云端 " + Object.keys(remote.map).length +
+              " 本，差异 " + behind + " 本（云端更新于 " + (remote.exportedAt ? new Date(remote.exportedAt).toLocaleString("zh-CN", { hour12: false }) : "未知") + "）\n" +
+              rows.join("\n");
+            if (behind) stateEl2.classList.add("is-error");
+          });
         });
         panel.querySelector("[data-uaa-clear]").addEventListener("click", () => {
           saveProgress({});
@@ -1958,15 +2233,7 @@
               const parsed = JSON.parse(String(reader.result || "{}"));
               const progress = parsed.progress || parsed;
               const current = loadProgress();
-              Object.keys(progress || {}).forEach((id) => {
-                const item = progress[id];
-                if (!item || typeof item !== "object") return;
-                const previous = current[id];
-                const no = Number(item.no) || 0;
-                if (!previous || (Number(item.ts) || 0) > (Number(previous.ts) || 0)) {
-                  current[id] = { no, title: item.title || "", ts: Number(item.ts) || Date.now() };
-                }
-              });
+              mergeProgress(current, progress);
               saveProgress(current);
               panel.querySelector(".uaa-settings__note").textContent = "已导入并合并，共 " + Object.keys(current).length + " 本书的记录。";
             } catch (error) {
@@ -1990,8 +2257,10 @@
           note.textContent = "正在同步…";
           syncProgress("both").then(() => {
             note.textContent = "同步完成，共 " + Object.keys(loadProgress()).length + " 本书的记录。";
+            renderSyncState();
           }).catch((error) => {
             note.textContent = "同步失败：" + error.message;
+            renderSyncState();
           }).then(() => {
             syncing = false;
           });

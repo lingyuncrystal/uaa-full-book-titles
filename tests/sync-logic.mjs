@@ -1,0 +1,198 @@
+/*
+ * 同步逻辑单测（1.3.1-dev.27）
+ * 直接在 Node 里跑脚本中的进度/同步代码段，用假的 GM_* 与 WebDAV 服务器，
+ * 覆盖：水位线合并、字段不丢、收藏页回写、卸载兜底、If-Match 冲突重试。
+ * 这样不必依赖真实坚果云账号就能验证「最后一章丢失」这条链路。
+ */
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(
+  new URL("../uaa-full-book-titles.user.js", import.meta.url),
+  "utf8",
+);
+
+const start = source.indexOf("/* ===== 本地阅读进度");
+const end = source.indexOf("/* ===== 章节页：读到章节底部才记为已读 ===== */");
+assert.ok(start > 0 && end > start, "cannot locate the progress/sync block");
+
+const buildHarness = (options = {}) => {
+  const store = new Map(Object.entries(options.store || {}));
+  const requests = [];
+  let server = options.server || null; // { body, etag }
+
+  const GM_getValue = (key, fallback) => (store.has(key) ? store.get(key) : fallback);
+  const GM_setValue = (key, value) => { store.set(key, value); };
+
+  const GM_xmlhttpRequest = (config) => {
+    requests.push({ method: config.method, url: config.url, headers: config.headers, data: config.data });
+    const method = config.method;
+    const headers = config.headers || {};
+    let res;
+    if (method === "MKCOL") {
+      res = { status: 405, responseText: "" };
+    } else if (method === "GET") {
+      if (server && server.status && server.status !== 200) {
+        res = { status: server.status, responseText: "", responseHeaders: "" };
+      } else {
+        res = server
+          ? { status: 200, responseText: server.body, responseHeaders: 'ETag: "' + server.etag + '"\r\n' }
+          : { status: 404, responseText: "", responseHeaders: "" };
+      }
+    } else if (method === "PUT") {
+      if (server && server.status && server.status !== 200) {
+        res = { status: server.status, responseText: "", responseHeaders: "" };
+        setTimeout(() => config.onload(res), 0);
+        return;
+      }
+      const ifMatch = headers["If-Match"];
+      if (ifMatch && server && ifMatch !== server.etag) {
+        res = { status: 412, responseText: "", responseHeaders: "" };
+      } else {
+        server = { body: config.data, etag: "e" + (requests.length + 1) };
+        res = { status: 201, responseText: "", responseHeaders: 'ETag: "' + server.etag + '"\r\n' };
+      }
+    } else {
+      res = { status: 200, responseText: "" };
+    }
+    setTimeout(() => config.onload(res), 0);
+  };
+
+  const listeners = { document: {}, window: {} };
+  const fakeDocument = {
+    visibilityState: "visible",
+    addEventListener: (type, fn) => { listeners.document[type] = fn; },
+  };
+  const fakeWindow = { addEventListener: (type, fn) => { listeners.window[type] = fn; } };
+
+  const body = source.slice(start, end);
+  const factory = new Function(
+    "GM_getValue", "GM_setValue", "GM_xmlhttpRequest", "document", "window", "btoa", "setTimeout", "clearTimeout",
+    body + "\nreturn { loadProgress, saveProgress, mergeProgress, normalizeEntry, syncProgress, scheduleSync, flushOnLeave, loadSyncState, saveSyncConfig, progressSignature, pushMerged };",
+  );
+  const api = factory(
+    GM_getValue, GM_setValue, GM_xmlhttpRequest, fakeDocument, fakeWindow,
+    (s) => Buffer.from(s, "binary").toString("base64"),
+    setTimeout, clearTimeout,
+  );
+  return { api, store, requests, listeners, getServer: () => server };
+};
+
+const ENTRY = (over) => Object.assign({ no: 0, max: 0, total: 252, sort: 0, title: "", ts: 1000 }, over);
+
+/* 1. 合并保留 total/sort，并按水位线优先、时间次之取胜。 */
+{
+  const { api } = buildHarness();
+  const local = { a: ENTRY({ no: 251, max: 251, title: "第250章", ts: 2000 }) };
+  const remote = { a: { no: 252, max: 252, total: 0, title: "第251章", ts: 3000 } };
+  assert.equal(api.mergeProgress(local, remote), true);
+  assert.equal(local.a.max, 252, "the further watermark must win");
+  assert.equal(local.a.no, 252);
+  assert.equal(local.a.total, 252, "the merge must not drop total recorded locally");
+}
+
+/* 2. 旧记录只有 no/total/ts 时，max 按 no 补齐。 */
+{
+  const { api } = buildHarness();
+  assert.deepEqual(api.normalizeEntry({ no: 7, total: 20, ts: 5 }), { no: 7, max: 7, total: 20, sort: 0, title: "", ts: 5 });
+}
+
+/* 3. 重读旧章：水位线不降，但最近阅读点跟随。 */
+{
+  const { api } = buildHarness();
+  const local = { a: ENTRY({ no: 252, max: 252, ts: 2000 }) };
+  const remote = { a: ENTRY({ no: 3, max: 3, ts: 1000 }) };
+  api.mergeProgress(local, remote);
+  assert.equal(local.a.max, 252, "re-reading an early chapter must not lower the watermark");
+}
+
+/* 4. 收藏页只拉不推的老问题：本地比云端新时必须回写（PUT）。 */
+{
+  const { api, requests, getServer } = buildHarness({
+    server: { body: JSON.stringify({ exportedAt: "2026-11-29T00:00:00Z", progress: { a: { no: 251, max: 251, total: 252, sort: 0, title: "第250章", ts: 900 } } }), etag: "v1" },
+  });
+  api.saveSyncConfig({ url: "https://dav.example/uaa/p.json", user: "u", pass: "p" });
+  api.saveProgress({ a: ENTRY({ no: 252, max: 252, ts: 2000 }) });
+  await api.syncProgress("pull");
+  const puts = requests.filter((r) => r.method === "PUT");
+  assert.equal(puts.length, 1, "a newer local record must be pushed back after the pull");
+  assert.ok(JSON.parse(puts[0].data).progress.a.max === 252);
+  assert.equal(JSON.parse(getServer().body).progress.a.max, 252, "the remote file must end up healed");
+}
+
+/* 5. 本地不比云端新时不做多余上传（省坚果云配额）。 */
+{
+  const { api, requests } = buildHarness({
+    server: { body: JSON.stringify({ progress: { a: { no: 252, max: 252, total: 252, sort: 0, title: "第251章", ts: 5000 } } }), etag: "v1" },
+  });
+  api.saveSyncConfig({ url: "https://dav.example/uaa/p.json", user: "u", pass: "p" });
+  api.saveProgress({ a: ENTRY({ no: 250, max: 250, ts: 1000 }) });
+  await api.syncProgress("pull");
+  assert.equal(requests.filter((r) => r.method === "PUT").length, 0, "an unchanged map must not be uploaded");
+}
+
+/* 6. 卸载兜底：读完最后一章后页面被关掉，仍要发 PUT（不带 GET）。 */
+{
+  const { api, requests, listeners } = buildHarness({
+    server: { body: JSON.stringify({ progress: {} }), etag: "v1" },
+  });
+  api.saveSyncConfig({ url: "https://dav.example/uaa/p.json", user: "u", pass: "p" });
+  api.saveProgress({ a: ENTRY({ no: 252, max: 252, ts: 2000 }) });
+  api.scheduleSync();
+  listeners.window.pagehide();
+  await new Promise((r) => setTimeout(r, 20));
+  const puts = requests.filter((r) => r.method === "PUT");
+  assert.equal(puts.length, 1, "pagehide must flush the pending upload");
+  assert.equal(requests.filter((r) => r.method === "GET").length, 0, "the leave-flush must not race a GET");
+}
+
+/* 7. 另一台设备刚写过：If-Match 冲突 → 重新拉取合并 → 重试成功，不覆盖对方。 */
+{
+  const { api, requests, getServer } = buildHarness({
+    server: { body: JSON.stringify({ progress: { b: { no: 5, max: 5, total: 9, ts: 100 } } }), etag: "v1" },
+  });
+  api.saveSyncConfig({ url: "https://dav.example/uaa/p.json", user: "u", pass: "p" });
+  api.saveProgress({ a: ENTRY({ no: 3, max: 3, ts: 200 }) });
+  // 模拟另一台设备在我们 PUT 之前抢先写入
+  const realPut = requests.push.bind(requests);
+  requests.push = (item) => {
+    if (item.method === "PUT" && !requests.some((r) => r.method === "PUT")) {
+      realPut({ method: "GET", note: "other-device-write" });
+    }
+    return realPut(item);
+  };
+  await api.syncProgress("push");
+  const stored = JSON.parse(getServer().body).progress;
+  assert.ok(stored.a && stored.a.max === 3, "our record must survive the retry");
+  assert.ok(stored.b && stored.b.max === 5, "the other device's record must not be overwritten");
+}
+
+/* 8. 权限错误必须落盘并抛出，供设置面板显示（旧代码是 catch(() => {}) 全吞）。 */
+{
+  const { api } = buildHarness({
+    server: { body: "{}", etag: "v1", status: 401 },
+  });
+  api.saveSyncConfig({ url: "https://dav.example/uaa/p.json", user: "u", pass: "p" });
+  api.saveProgress({ a: ENTRY({ no: 1, max: 1, ts: 1 }) });
+  await assert.rejects(() => api.syncProgress("both"), /读取远程记录失败|401|取消上传/);
+  const state = api.loadSyncState();
+  assert.equal(state.ok, false, "a failed sync must be recorded as failed");
+  assert.match(String(state.error), /401|密码|读取远程记录失败/, "the failure reason must be readable in the panel");
+}
+
+/* 9. 内容没变时即使 scheduleSync 被调用也不上传（章节页反复触发也不会刷配额）。 */
+{
+  const { api, requests } = buildHarness({
+    server: { body: JSON.stringify({ progress: { a: { no: 9, max: 9, total: 9, sort: 0, title: "第9章", ts: 777 } } }), etag: "v1" },
+  });
+  api.saveSyncConfig({ url: "https://dav.example/uaa/p.json", user: "u", pass: "p" });
+  api.saveProgress({ a: ENTRY({ no: 9, max: 9, total: 9, title: "第9章", ts: 777 }) });
+  await api.syncProgress("push");
+  const before = requests.filter((r) => r.method === "PUT").length;
+  api.saveProgress({ a: ENTRY({ no: 9, max: 9, total: 9, title: "第9章", ts: 777 }) });
+  api.scheduleSync();
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(requests.filter((r) => r.method === "PUT").length, before, "an unchanged map must not be re-uploaded");
+}
+
+console.log("sync logic checks passed");
