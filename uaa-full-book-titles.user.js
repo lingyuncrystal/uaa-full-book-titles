@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UAA 书名完整显示与卡片自适应
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.3.1-dev.27
+// @version      1.3.1-dev.28
 // @description  （开发版）完整显示 UAA 小说书名，并让列表与首页书籍卡片随长标题自动增高；收藏页可按阅读中/追更/已读完分类。
 // @author       Alan
 // @icon         data:image/x-icon;base64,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AAAAAAAAAAr8AgAK+90ACvz7AAr8/wAK/P8ACvz/AAn6+QABMEoAAAAmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAr7BgAK/BoACvwyAAr7UgAK/HQACfyXAAr8MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////4B///4AD//4AAf/8A4D/+A/gf/gP8D/wH/g/8B/4H/Af+B/wH/wf8B/8H/AP/A/wD/wP8A/8D/AP/g/wD/4H8A/+B/AP/gfwD/8D8A//A/AH/wPwB/8D8Af/gfAH/4H4P/+B/////f///////////////8=
@@ -33,6 +33,9 @@
   /* 旧版只有 favCompact 开关：关掉紧凑布局等于现在的「原样」。 */
   if (storedConfig.favCompact === false && !storedConfig.favLayout) uaaConfig.favLayout = "site";
   if (!FAV_LAYOUTS[uaaConfig.favLayout] && uaaConfig.favLayout !== "site") uaaConfig.favLayout = "rows";
+  /* 设置面板与收藏页是两个闭包：手动同步完成后要靠这个钩子把最新的进度重新分类、刷新 Tab 计数，
+     否则点了「立即同步」数字还停在同步前的值（这就是「加完 WebDAV 显示阅读中 30」的现场）。 */
+  let favRefreshHook = null;
   const saveUaaConfig = (patch) => {
     uaaConfig = Object.assign({}, uaaConfig, patch);
     try { GM_setValue(CONFIG_KEY, uaaConfig); } catch (error) {}
@@ -1535,26 +1538,41 @@
       return match ? match[1] : null;
     };
 
+    /* 读到第几章 = max(本地水位线, 账号历史的续读章)。账号历史是两台浏览器共享的事实，
+       网站自家的进度即使过期也不会比本地记录的更靠后，两者取大才不会「一台追完、另一台还在阅读中」。 */
+    const historyNoOf = (id) => {
+      const text = historyMap[id];
+      if (!text) return 0;
+      const toc = readTocCache(id);
+      const no = toc ? matchChapterNo(toc, text) : chapterNo(text);
+      return Number(no) || 0;
+    };
+
     const classify = (id, latest, finished) => {
-      const local = localProgress[id];
-      const remote = historyMap[id];
-      if (!local && !remote) return "reading";
-      /* 有全书绝对章号 / 目录总数时直接比大小，避免「每卷从第1章重新计数」把追更算成阅读中。 */
+      const local = normalizeEntry(localProgress[id]);
+      const remote = historyMap[id] || "";
+      const remoteNo = historyNoOf(id);
       const info = progressOf(id, resumeTextOf(id));
-      if (info && info.total > 0) {
+      if (!local && !remoteNo && !info) return "reading";
+      /* 有全书绝对章号 / 目录总数时直接比大小，避免「每卷从第1章重新计数」把追更算成阅读中。 */
+      const total = (info && info.total) || 0;
+      const reached = Math.max(local ? local.max : 0, local ? local.no : 0, remoteNo, info ? info.max : 0);
+      if (total > 0) {
         /* 分类看水位线：追平过就算追更，重读旧章不会把书退回「阅读中」。 */
-        const reached = Math.max(info.max, info.done);
         if (!reached) return "reading";
-        if (reached < info.total) return "reading";
+        if (reached < total) return "reading";
         return finished ? "finished" : "following";
       }
-      const localNo = local ? Number(local.no) || 0 : null;
-      const remoteNo = chapterNo(remote);
-      const resumeNo = localNo != null ? localNo : remoteNo;
+      /* 没有目录时先比标题：账号历史的「续读」就是卡片上的「最新」→ 已经追平，
+         这比拿「第N章」的数字硬比可靠（站点每卷重新计数，而且章名会带卷名）。 */
+      const latestText = normText(latest);
+      const historyText = normText(remote);
+      if (latestText && historyText && (historyText.indexOf(latestText) >= 0 || latestText.indexOf(historyText) >= 0)) {
+        return finished ? "finished" : "following";
+      }
       const latestNo = chapterNo(latest);
-      if (resumeNo == null || latestNo == null) return "reading";
-      if (resumeNo < latestNo) return "reading";
-      return finished ? "finished" : "following";
+      if (reached && latestNo != null && reached >= latestNo) return finished ? "finished" : "following";
+      return "reading";
     };
 
     const loadHistory = () => new Promise((resolve) => {
@@ -1595,20 +1613,29 @@
     const reconcileFromHistory = () => {
       let changed = false;
       Object.keys(historyMap).forEach((id) => {
-        const entry = normalizeEntry(localProgress[id]);
-        if (!entry) return;
+        let entry = normalizeEntry(localProgress[id]);
         const toc = readTocCache(id);
+        if (!entry) {
+          /* 本机从没读过这本，但站点历史里有：直接补一条，否则这台永远显示「未读」、/阅读中/多出一本。 */
+          const no = toc ? matchChapterNo(toc, historyMap[id]) : chapterNo(historyMap[id]);
+          if (no == null) return;
+          localProgress[id] = { no, max: no, total: toc ? toc.total : 0, sort: 0, title: historyMap[id], ts: Date.now() };
+          changed = true;
+          return;
+        }
         /* 目录里认不出这个标题时（站点改了章节名/目录还没抓回来）宁可不动，也不写一个猜出来的章号。 */
-        const no = toc ? matchChapterNo(toc, historyMap[id]) : null;
+        let no = toc ? matchChapterNo(toc, historyMap[id]) : null;
+        /* 目录还没抓回来时用「第N章」兜底：同卷内的章号仍然可比，只是可能虚高，先保证不把已读判成未读。 */
+        if (no == null && !toc) no = chapterNo(historyMap[id]);
         if (no == null) return;
         const total = entry.total || (toc ? toc.total : 0);
         if (no > entry.max) {
           /* 账号历史比本地更靠后：抬水位线，最近阅读点也跟着走。 */
           localProgress[id] = { no, max: no, total, sort: entry.sort, title: historyMap[id], ts: Date.now() };
           changed = true;
-        } else if (no === entry.no && !entry.title && historyMap[id]) {
-          /* 同一章但本地没存标题（旧记录只有 no）：补上标题，让「读到」显示正确。
-             标题都不同时不动手——分卷书同名的章节很多，猜错比不填更糟。 */
+        } else if (no === Math.max(entry.no, entry.max) && historyMap[id] && normText(historyMap[id]) !== normText(entry.title)) {
+          /* 同一章：本地没存标题，或站点改了章名（「第252章 魏家（完）」是后来补的写法）——以历史为准。
+             章号对不上时不动手：分卷书同名章节很多，猜错比不填更糟。 */
           localProgress[id] = { no: entry.no, max: entry.max, total, sort: entry.sort, title: historyMap[id], ts: entry.ts };
           changed = true;
         }
@@ -1622,6 +1649,7 @@
       if (local && local.title) return local.title;
       return historyMap[id] || "";
     };
+
     const resumeLabel = (text) => (text ? "读到：" + text : "未读");
     /* 读到 / 未读同时写成 class，行式布局据此显示进度行和未读圆点。 */
     const applyResume = (card, text) => {
@@ -1704,10 +1732,12 @@
     const progressOf = (id, readText) => {
       const local = normalizeEntry(localProgress[id]);
       const localTotal = local ? local.total : 0;
+      /* 站点目录会加章（252 → 253），本地旧总数会把读完的书算成差一章：总数与水位线一起抬，取较大者。 */
       if (localTotal > 0) {
-        const done = Math.max(0, Math.min(local.no, localTotal));
-        const max = Math.max(done, Math.min(local.max, localTotal));
-        return { done, max, total: localTotal };
+        const seen = Math.max(local.total, readTocCache(id) ? readTocCache(id).total : 0);
+        const done = Math.max(0, Math.min(Math.max(local.no, historyNoOf(id)), seen));
+        const max = Math.max(done, Math.min(local.max, seen));
+        return { done, max, total: seen };
       }
       const toc = readTocCache(id);
       if (!toc) return null;
@@ -1789,8 +1819,10 @@
 
     /* 目录按需抓取：先读本地缓存，缺失时逐本拉详情页（串行 + 间隔），取到就刷新进度。 */
     let tocQueueStarted = false;
-    const prefetchTocs = (cards) => {
-      if (tocQueueStarted) return;
+    /* 抓目录失败（被限流/网络抖动）会让这本书永远算不出进度、赖在「阅读中」：失败的单独排一轮重试。 */
+    const tocFailed = [];
+    const prefetchTocs = (cards, retryPass) => {
+      if (tocQueueStarted && !retryPass) return;
       tocQueueStarted = true;
       const ids = [];
       const seen = {};
@@ -1817,13 +1849,22 @@
           return;
         }
         const item = ids[index++];
-        fetchToc(item.id, item.latest).then(() => {
+        fetchToc(item.id, item.latest).then((data) => {
+          if (!data && !retryPass) tocFailed.push(item);
           refreshProgress();
           reclassify();
           setTimeout(step, 120);
         });
       };
       setTimeout(step, 400);
+      /* 失败的一轮只重试一次：脚本限流时反复拉目录会把收藏页拖慢。 */
+      setTimeout(() => {
+        if (!tocFailed.length) return;
+        const retry = tocFailed.splice(0, tocFailed.length);
+        retry.forEach((item) => {
+          fetchToc(item.id, item.latest).then(() => { refreshProgress(); reclassify(); });
+        });
+      }, 6000);
     };
 
     const applyCardLayout = (card) => {
@@ -1949,8 +1990,17 @@
     let cardsRef = [];
     let activeTabKey = "reading";
 
+    /* 计数与徽标分开维护：分类变化（尤其是同步/对账之后）必须能整块重建，否则 Tab 数字会停在第一次渲染时的值。 */
+    const syncTabBadges = () => {
+      if (!tabsBar) return;
+      const counts = countOf(cardsRef);
+      tabsBar.querySelectorAll("[data-uaa-tab]").forEach((button) => {
+        const badge = button.querySelector("i");
+        if (badge) badge.textContent = counts[button.getAttribute("data-uaa-tab")];
+      });
+    };
+
     const buildTabs = (grid, cards) => {
-      if (document.querySelector(".uaa-fav-tabs")) return;
       const counts = { all: cards.length, reading: 0, following: 0, finished: 0 };
       cards.forEach((card) => { counts[card.category] += 1; });
       const bar = document.createElement("div");
@@ -1964,10 +2014,15 @@
       ]
         .map(([key, text]) => '<button type="button" role="tab" data-uaa-tab="' + key + '" class="' + (key === "reading" ? "is-on" : "") + '">' + text + "<i>" + counts[key] + "</i></button>")
         .join("");
+      const previous = document.querySelector(".uaa-fav-tabs");
+      if (previous) previous.remove();
       grid.parentNode.insertBefore(bar, grid);
       tabsBar = bar;
       gridRef = grid;
       cardsRef = cards;
+      bar.querySelectorAll("[data-uaa-tab]").forEach((btn) => {
+        btn.classList.toggle("is-on", btn.getAttribute("data-uaa-tab") === activeTabKey);
+      });
       bar.addEventListener("click", (event) => {
         const button = event.target.closest("[data-uaa-tab]");
         if (!button) return;
@@ -1976,7 +2031,7 @@
         bar.querySelectorAll("button").forEach((btn) => btn.classList.toggle("is-on", btn === button));
         applyTab(grid, cards, key);
       });
-      applyTab(grid, cards, "reading");
+      applyTab(grid, cards, activeTabKey);
     };
 
     const countOf = (cards) => {
@@ -2008,14 +2063,8 @@
         if (healed) { refreshResume(); refreshProgress(); }
         return;
       }
-      const counts = countOf(cardsRef);
-      if (tabsBar) {
-        tabsBar.querySelectorAll("[data-uaa-tab]").forEach((button) => {
-          const badge = button.querySelector("i");
-          if (badge) badge.textContent = counts[button.getAttribute("data-uaa-tab")];
-        });
-      }
-      if (gridRef && activeTabKey !== "all") {
+      syncTabBadges();
+      if (gridRef) {
         applyTab(gridRef, cardsRef, activeTabKey);
         refreshProgress();
       }
@@ -2040,6 +2089,8 @@
           buildTabs(grid, cards);
           refreshProgress();
           prefetchTocs(cards);
+          /* 历史对账可能新增了本地条目，Tab 计数必须按最新结果重算一遍。 */
+          syncTabBadges();
           /* 本地比云端新（或按历史补齐过）就回写，收藏页从此也是双向同步。 */
           if (healed && syncConfigured()) syncProgress("push").catch(() => {});
         });
@@ -2049,6 +2100,13 @@
       } else {
         proceed();
       }
+    };
+
+    favRefreshHook = () => {
+      if (!cardsRef.length) return;
+      localProgress = loadProgress();
+      reclassify();
+      syncTabBadges();
     };
 
     const waitForGrid = () => {
@@ -2195,12 +2253,16 @@
                 return (ln === rn ? "  " : "≠ ") + name + "  本地 " + ln + " / 云端 " + rn;
               })
               .slice(0, 12);
+            /* 只有一边有的书才是「阅读中」数量对不上的典型原因，单独点出来。 */
+            const onlyLocal = ids.filter((id) => local[id] && !remote.map[id]).length;
+            const onlyRemote = ids.filter((id) => !local[id] && remote.map[id]).length;
             if (!ids.length) {
               stateEl2.textContent = "同步诊断：本地与云端都还没有阅读记录。";
               return;
             }
             stateEl2.textContent = "同步诊断：本地 " + Object.keys(local).length + " 本，云端 " + Object.keys(remote.map).length +
-              " 本，差异 " + behind + " 本（云端更新于 " + (remote.exportedAt ? new Date(remote.exportedAt).toLocaleString("zh-CN", { hour12: false }) : "未知") + "）\n" +
+              " 本，差异 " + behind + " 本；仅本地有 " + onlyLocal + " 本，仅云端有 " + onlyRemote + " 本（云端更新于 " +
+              (remote.exportedAt ? new Date(remote.exportedAt).toLocaleString("zh-CN", { hour12: false }) : "未知") + "）\n" +
               rows.join("\n");
             if (behind) stateEl2.classList.add("is-error");
           });
@@ -2258,6 +2320,8 @@
           syncProgress("both").then(() => {
             note.textContent = "同步完成，共 " + Object.keys(loadProgress()).length + " 本书的记录。";
             renderSyncState();
+            /* 同步可能刚补回一批阅读记录：立刻重算分类与 Tab 计数，不必刷新页面。 */
+            if (typeof favRefreshHook === "function") favRefreshHook();
           }).catch((error) => {
             note.textContent = "同步失败：" + error.message;
             renderSyncState();

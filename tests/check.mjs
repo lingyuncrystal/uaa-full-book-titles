@@ -291,8 +291,9 @@ assert.match(source, /index \+ 1/, "TOC row order must be the fallback absolute 
 assert.match(source, /全\\s\*\(\\d\+\)\\s\*章/, "the declared chapter total must be a fallback");
 assert.match(source, /cached\.latest === card\.latest/, "a book with new chapters must refresh its cached TOC");
 assert.match(source, /const info = progressOf\(id, resumeTextOf\(id\)\)/, "classification must reuse the TOC-based progress");
-assert.match(source, /const reached = Math\.max\(info\.max, info\.done\)/, "classification must use the watermark (max) so re-reading an old chapter cannot demote a caught-up book");
-assert.match(source, /if \(reached < info\.total\) return "reading"/, "classification must compare the watermark with the real total");
+assert.match(source, /const reached = Math\.max\(local \? local\.max : 0, local \? local\.no : 0, remoteNo, info \? info\.max : 0\)/, "classification must combine the local watermark with the account history so neither device can demote a caught-up book");
+assert.match(source, /if \(reached < total\) return "reading"/, "classification must compare the watermark with the real total");
+assert.match(source, /const remoteNo = historyNoOf\(id\)/, "classification must take the account history into account");
 assert.match(source, /const reclassify = \(\)/, "tabs must be reclassified once TOC data arrives");
 
 /* 章节页：只有滚到本章底部（并在底部停留片刻）才写入进度。 */
@@ -325,5 +326,12 @@ assert.match(source, /const refreshResume = \(/, "the resume line must be redraw
 assert.match(source, /data-uaa-diag/, "the settings panel must offer a sync diagnosis");
 assert.match(source, /SYNC_MIN_GAP/, "uploads must be rate limited (the WebDAV provider caps request frequency)");
 assert.match(source, /const signature = progressSignature\(\);\n    if \(signature === lastPushedSignature\) return;/, "an unchanged map must not be uploaded again");
+
+/* 1.3.1-dev.28：账号历史参与分类/进度；无本地记录的书也能从历史补一条；Tab 徽标可重建。 */
+assert.match(source, /const historyNoOf = \(id\) =>/, "the account history must be able to supply a chapter number");
+assert.match(source, /const seen = Math\.max\(local\.total, readTocCache\(id\) \? readTocCache\(id\)\.total : 0\)/, "a grown TOC must be able to raise the known total");
+assert.match(source, /本机从没读过这本，但站点历史里有/, "a book missing locally must be healed from the account history");
+assert.match(source, /const syncTabBadges = \(\),|const syncTabBadges = \(\) =>/, "tab badges must be refreshable after reconciliation");
+assert.match(source, /const previous = document\.querySelector\("\.uaa-fav-tabs"\);\n      if \(previous\) previous\.remove\(\);/, "the tab bar must be rebuildable instead of silently returning early");
 
 console.log("userscript metadata and adaptive-title CSS checks passed");
