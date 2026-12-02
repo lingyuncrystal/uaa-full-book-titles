@@ -288,7 +288,7 @@ assert.match(
 
 /* 目录解析：站点服务端 HTML 不带 data-no，按目录顺序兜底；总章数兜底「全 N 章」。 */
 assert.match(source, /index \+ 1/, "TOC row order must be the fallback absolute chapter number");
-assert.match(source, /全\\s\*\(\\d\+\)\\s\*章/, "the declared chapter total must be a fallback");
+assert.match(source, /全\\s\*\(\\d\+\)\\s\*\[章集话回\]/, "the declared chapter/episode total must be a fallback for novel, audio and comic");
 assert.match(source, /cached\.latest === card\.latest/, "a book with new chapters must refresh its cached TOC");
 assert.match(source, /const info = progressOf\(id, resumeTextOf\(id\)\)/, "classification must reuse the TOC-based progress");
 assert.match(source, /const reached = Math\.max\(local \? local\.max : 0, info \? info\.max : 0\)/, "classification must go by the watermark only: the account history「续读」is a recent-read pointer, not proof a chapter was finished");
@@ -333,5 +333,24 @@ assert.match(source, /const total = toc \? toc\.total : \(local \? local\.total 
 assert.match(source, /本机从没读过这本，但站点历史里有/, "a book missing locally must be healed from the account history");
 assert.match(source, /const syncTabBadges = \(\),|const syncTabBadges = \(\) =>/, "tab badges must be refreshable after reconciliation");
 assert.match(source, /const previous = document\.querySelector\("\.uaa-fav-tabs"\);\n      if \(previous\) previous\.remove\(\);/, "the tab bar must be rebuildable instead of silently returning early");
+
+/* 1.3.1-dev.30：收藏页「小说 / 有声 / 漫画」共用分类 Tab，进度/历史/目录缓存按类型隔离。 */
+assert.match(source, /const FAV_TYPES = \{ 1: \{ key: "novel", path: "\/novel\/intro" \}, 2: \{ key: "audio", path: "\/audio\/intro" \}, 3: \{ key: "comic", path: "\/comic\/intro" \} \}/, "favourite type mapping must cover novel, audio and comic");
+assert.match(source, /new URLSearchParams\(location\.search\)\.get\("type"\)/, "favourite type must come from the URL parameter");
+assert.match(source, /const storeId = \(id\) => \(favType === 1 \? String\(id\) : favType \+ ":" \+ id\)/, "non-novel progress keys must be namespaced by type");
+assert.match(source, /"\/member\/history\?type=" \+ favType \+ "&page="/, "account history must be read for the current content type");
+assert.match(source, /"\/member\/collect\?sub=fav&type=" \+ favType \+ "&sort=1&asc=0&keyword=&page="/, "cross-page collection must fetch the current content type");
+assert.match(source, /uaa-fav-history:"[\s\S]*?:t" \+ favType/, "history cache must be isolated per content type");
+assert.match(source, /第\\s\*\(\\d\+\)\\s\*\[章集话回\]/, "chapter numbers must accept 章, 集, 话 and 回");
+assert.match(source, /const cardDetailPath = \(card\) =>/, "detail URL must follow the card link so audio/comic TOCs are fetched from the right page");
+assert.match(source, /fetch\(\(detailPath \|\| FAV_TYPES\[favType\]\.path\) \+ "\?id=" \+ id/, "TOC fetch must use the type-specific detail path");
+assert.match(source, /const total = Math\.max\(rows\.length, declared, latestNo\)/, "TOC total must fall back to the card count and latest episode number");
+assert.match(source, /tocCache\[storeId\(id\)\] = data/, "TOC cache must be namespaced by type");
+assert.match(source, /localProgress\[storeId\(id\)\]/, "progress lookups must use the namespaced key");
+assert.match(source, /const CHAPTER_TYPE = chapterPath === "\/comic\/chapter" \? 3/, "comic chapter pages must be recognised");
+assert.match(source, /chapterPath === "\/audio\/chapter" \|\| chapterPath === "\/audio\/play"/, "audio player pages must be recognised");
+assert.match(source, /el\.addEventListener\("ended", finish\)/, "an audio episode must be marked read only after playback ends");
+assert.match(source, /CHAPTER_TYPE === 2 \? "集" : CHAPTER_TYPE === 3 \? "话" : "章"/, "the progress toast must use the right unit");
+assert.ok(source.includes("小说 / 有声 / 漫画：阅读中 / 追更 / 已读完"), "the settings label must mention all three tabs");
 
 console.log("userscript metadata and adaptive-title CSS checks passed");

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         UAA 书名完整显示与卡片自适应
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.3.1-dev.29
-// @description  （开发版）完整显示 UAA 小说书名，并让列表与首页书籍卡片随长标题自动增高；收藏页可按阅读中/追更/已读完分类。
+// @version      1.3.1-dev.30
+// @description  （开发版）完整显示 UAA 小说书名，并让列表与首页书籍卡片随长标题自动增高；收藏页小说/有声/漫画均可按阅读中/追更/已读完分类。
 // @author       Alan
 // @icon         data:image/x-icon;base64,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AAAAAAAAAAr8AgAK+90ACvz7AAr8/wAK/P8ACvz/AAn6+QABMEoAAAAmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAr7BgAK/BoACvwyAAr7UgAK/HQACfyXAAr8MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////4B///4AD//4AAf/8A4D/+A/gf/gP8D/wH/g/8B/4H/Af+B/wH/wf8B/8H/AP/A/wD/wP8A/8D/AP/g/wD/4H8A/+B/AP/gfwD/8D8A//A/AH/wPwB/8D8Af/gfAH/4H4P/+B/////f///////////////8=
 // @downloadURL  https://raw.githubusercontent.com/lingyuncrystal/uaa-full-book-titles/dev/uaa-full-book-titles.user.js
@@ -1393,18 +1393,30 @@
     } catch (error) {}
   };
 
+  /* 章节/剧集页路径决定进度键前缀：小说沿用原来的纯数字键（兼容已有记录与云端同步），
+     有声 / 漫画加前缀，避免三类的数字 ID 撞车后互相覆盖。 */
+  const chapterPath = location.pathname.replace(/\/+$/, "");
+  const CHAPTER_TYPE = chapterPath === "/comic/chapter" ? 3
+    : (chapterPath === "/audio/chapter" || chapterPath === "/audio/play") ? 2
+    : chapterPath === "/novel/chapter" ? 1 : 0;
+  const chapterStoreId = (id) => (CHAPTER_TYPE && CHAPTER_TYPE !== 1 ? CHAPTER_TYPE + ":" + id : String(id));
+
   const commitChapterProgress = (chapter) => {
     const map = loadProgress();
+    const id = chapter.novelId || chapter.bookId || chapter.audioId || chapter.comicId;
+    if (!id) return;
     /* no 是全书绝对章号（跨卷连续），chapterCount 是全书总章数，避免按标题里的「第N章」误算。
        max 是历史最高已读章号（水位线）：重读旧章时 no 会变小，max 不会，未读章数按 max 算才不会虚增。 */
     const no = Number(chapter.no || 0);
     const total = Number(chapter.chapterCount || 0);
-    const previous = normalizeEntry(map[chapter.novelId]);
+    const key = chapterStoreId(id);
+    const previous = normalizeEntry(map[key]);
     const max = Math.max(no, previous ? previous.max : 0);
-    map[chapter.novelId] = { no, max, total: total || (previous ? previous.total : 0), sort: Number(chapter.sort) || 0, title: chapter.title || "", ts: Date.now() };
+    map[key] = { no, max, total: total || (previous ? previous.total : 0), sort: Number(chapter.sort) || 0, title: chapter.title || "", ts: Date.now() };
     saveProgress(map);
     scheduleSync();
-    showReadToast("已记下进度：" + (chapter.title || "第 " + no + " 章"));
+    const unit = CHAPTER_TYPE === 2 ? "集" : CHAPTER_TYPE === 3 ? "话" : "章";
+    showReadToast("已记下进度：" + (chapter.title || "第 " + no + " " + unit));
   };
 
   /* 观察阅读区底部：滚到本章末尾（或整章一屏可见）并停留片刻才记账，进页面不直接算已读。 */
@@ -1479,14 +1491,27 @@
     schedule();
   };
 
+  /* 各内容类型的章节页共用站点模板，但全局变量名可能不同：先认常见名字，再扫 UAA_* 对象兜底。 */
+  const findChapter = (pageWindow) => {
+    const direct = pageWindow.UAA_CHAPTER || pageWindow.UAA_COMIC || pageWindow.UAA_AUDIO || pageWindow.UAA_EPISODE || pageWindow.UAA_PLAY;
+    if (direct) return direct;
+    try {
+      for (const key of Object.keys(pageWindow)) {
+        if (!/^UAA_/.test(key)) continue;
+        const value = pageWindow[key];
+        if (value && typeof value === "object" && (value.novelId || value.bookId || value.audioId || value.comicId)) return value;
+      }
+    } catch (error) {}
+    return null;
+  };
+
   const recordChapterProgress = () => {
-    if (!uaaConfig.localProgress) return;
-    if (location.pathname.replace(/\/+$/, "") !== "/novel/chapter") return;
+    if (!uaaConfig.localProgress || !CHAPTER_TYPE) return;
     const pageWindow = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
     let attempts = 0;
     const timer = setInterval(() => {
-      const chapter = pageWindow.UAA_CHAPTER;
-      if (chapter && chapter.novelId) {
+      const chapter = findChapter(pageWindow);
+      if (chapter && (chapter.novelId || chapter.bookId || chapter.audioId || chapter.comicId)) {
         clearInterval(timer);
         if (uaaConfig.markAtBottom === false) {
           commitChapterProgress(chapter);
@@ -1498,6 +1523,24 @@
           const ready = document.getElementById("readerContent") || document.querySelector(".reader-body");
           if (!ready && ++waits < 20) {
             setTimeout(start, 300);
+            return;
+          }
+          if (CHAPTER_TYPE === 2) {
+            /* 有声播放器没有可滚动正文：播完（或拖到结尾）才算听完了这一集，打开页面不算已读。 */
+            const media = [...document.querySelectorAll("audio, video")];
+            let listened = false;
+            const finish = () => {
+              if (listened) return;
+              listened = true;
+              commitChapterProgress(chapter);
+            };
+            media.forEach((el) => {
+              el.addEventListener("ended", finish);
+              el.addEventListener("timeupdate", () => {
+                if (el.duration && el.currentTime >= el.duration - 2) finish();
+              });
+            });
+            /* 自定义播放器且页面里没有媒体元素时不猜「已听完」，只靠账号历史显示读到哪一集。 */
             return;
           }
           watchChapterEnd(() => commitChapterProgress(chapter));
@@ -1516,14 +1559,22 @@
     if (path !== "/member/collect.html" && path !== "/member/collect") return;
     if (!uaaConfig.favTabs) return;
 
+    /* 收藏页的「小说 / 有声 / 漫画」是同一套模板的 type=1/2/3，分类逻辑共用；
+       但三类内容的数字 ID 会撞车，进度/历史/目录缓存必须按类型隔离，否则有声第 1 集会盖掉小说第 1 章。 */
+    const FAV_TYPES = { 1: { key: "novel", path: "/novel/intro" }, 2: { key: "audio", path: "/audio/intro" }, 3: { key: "comic", path: "/comic/intro" } };
+    const typeParam = parseInt(new URLSearchParams(location.search).get("type") || "1", 10);
+    const favType = FAV_TYPES[typeParam] ? typeParam : 1;
+    const storeId = (id) => (favType === 1 ? String(id) : favType + ":" + id);
+
     const uidKey = Object.keys(localStorage).find((key) => key.startsWith("uaa_dsync:"));
-    const cacheKey = "uaa-fav-history:" + (uidKey ? uidKey.split(":")[1] : "anon");
+    const cacheKey = "uaa-fav-history:" + (uidKey ? uidKey.split(":")[1] : "anon") + (favType === 1 ? "" : ":t" + favType);
     const TTL = 30 * 60 * 1000;
     let localProgress = loadProgress();
     const historyMap = {};
 
+    /* 小说用「章」、有声用「集」、漫画用「话」（偶见「回」），统一取数字做水位线比较。 */
     const chapterNo = (text) => {
-      const match = String(text || "").match(/第\s*(\d+)\s*章/);
+      const match = String(text || "").match(/第\s*(\d+)\s*[章集话回]/);
       return match ? parseInt(match[1], 10) : null;
     };
     const latestOf = (root) => {
@@ -1534,12 +1585,24 @@
       const status = card.querySelector(".cn-st");
       return /完结/.test((status ? status.className + " " + status.textContent : "") + card.textContent);
     };
+    const cardLink = (card) => card.querySelector('a[href*="/intro"]');
     const cardId = (card) => {
       const idEl = card.querySelector("[data-id]");
       if (idEl) return idEl.getAttribute("data-id");
-      const link = card.querySelector('a[href*="/novel/intro"]');
+      const link = cardLink(card);
       const match = link && link.getAttribute("href").match(/id=(\d+)/);
       return match ? match[1] : null;
+    };
+    /* 详情页路径跟着卡片走：/novel/intro、/audio/intro、/comic/intro 目录结构一致。 */
+    const cardDetailPath = (card) => {
+      const link = cardLink(card);
+      const match = link && (link.getAttribute("href") || "").match(/(\/(?:novel|audio|comic)\/intro)\b/);
+      return match ? match[1] : FAV_TYPES[favType].path;
+    };
+    /* 卡片上的「52话 · 观看 …」是总集数，服务端目录抓不到时用它兜底。 */
+    const cardTotal = (card) => {
+      const match = card.textContent.replace(/\s+/g, " ").match(/(\d+)\s*[章集话回]\s*·/);
+      return match ? parseInt(match[1], 10) : 0;
     };
 
     /* 账号历史的「续读 第N章」= 最近打开过的章节，不是「已读完到第N章」：
@@ -1554,7 +1617,7 @@
     };
 
     const classify = (id, latest, finished) => {
-      const local = normalizeEntry(localProgress[id]);
+      const local = normalizeEntry(localProgress[storeId(id)]);
       const remote = historyMap[id] || "";
       const remoteNo = historyNoOf(id);
       const info = progressOf(id, resumeTextOf(id));
@@ -1599,7 +1662,7 @@
       };
       const step = (page) => {
         if (page > 10) return done();
-        fetch("/member/history?type=1&page=" + page, { credentials: "include" })
+        fetch("/member/history?type=" + favType + "&page=" + page, { credentials: "include" })
           .then((res) => (res.ok ? res.text() : ""))
           .then((html) => {
             if (!html) return done();
@@ -1623,14 +1686,15 @@
     const reconcileFromHistory = () => {
       let changed = false;
       Object.keys(historyMap).forEach((id) => {
-        let entry = normalizeEntry(localProgress[id]);
+        const storeKey = storeId(id);
+        let entry = normalizeEntry(localProgress[storeKey]);
         const toc = readTocCache(id);
         if (!entry) {
           /* 本机从没读过这本，但站点历史里有：补一条只为显示「读到第几章」，
              水位线写 0 —— 历史只能证明「打开过这一章」，不能证明「读到章底」。 */
           const no = toc ? matchChapterNo(toc, historyMap[id]) : chapterNo(historyMap[id]);
           if (no == null) return;
-          localProgress[id] = { no, max: 0, total: toc ? toc.total : 0, sort: 0, title: historyMap[id], ts: Date.now() };
+          localProgress[storeKey] = { no, max: 0, total: toc ? toc.total : 0, sort: 0, title: historyMap[id], ts: Date.now() };
           changed = true;
           return;
         }
@@ -1644,12 +1708,12 @@
           /* 账号历史比本地更靠后：只推「最近阅读点」，水位线原地不动。
              站点的「续读 第N章」是打开页面就会写的，它证明「打开了第N章」，不证明「读完了第N章」；
              拿它抬水位线等于替用户宣布已读完，未读直接清零、书也被推进「追更」。 */
-          localProgress[id] = { no, max: entry.max, total, sort: entry.sort, title: historyMap[id], ts: Date.now() };
+          localProgress[storeKey] = { no, max: entry.max, total, sort: entry.sort, title: historyMap[id], ts: Date.now() };
           changed = true;
         } else if (no === Math.max(entry.no, entry.max) && historyMap[id] && normText(historyMap[id]) !== normText(entry.title)) {
           /* 同一章：本地没存标题，或站点改了章名（「第252章 魏家（完）」是后来补的写法）——以历史为准。
              章号对不上时不动手：分卷书同名章节很多，猜错比不填更糟。 */
-          localProgress[id] = { no: entry.no, max: entry.max, total, sort: entry.sort, title: historyMap[id], ts: entry.ts };
+          localProgress[storeKey] = { no: entry.no, max: entry.max, total, sort: entry.sort, title: historyMap[id], ts: entry.ts };
           changed = true;
         }
       });
@@ -1658,7 +1722,7 @@
     };
 
     const resumeTextOf = (id) => {
-      const local = localProgress[id];
+      const local = localProgress[storeId(id)];
       if (local && local.title) return local.title;
       return historyMap[id] || "";
     };
@@ -1679,23 +1743,25 @@
     /* ===== 章节进度：总章数与绝对章号（按目录，不按标题里的「第N章」） ===== */
     const TOC_TTL = 30 * 24 * 60 * 60 * 1000;
     const tocCache = {};
-    const tocKey = (id) => "uaa-toc:" + id;
+    const tocKey = (id) => "uaa-toc:" + storeId(id);
     const normText = (text) => String(text || "").replace(/\s+/g, "");
 
     const readTocCache = (id) => {
-      if (tocCache[id]) return tocCache[id];
+      const key = storeId(id);
+      if (tocCache[key]) return tocCache[key];
       try {
         const data = GM_getValue(tocKey(id), null);
         if (data && data.ts && data.total && Date.now() - data.ts < TOC_TTL) {
-          tocCache[id] = data;
+          tocCache[key] = data;
           return data;
         }
       } catch (error) {}
       return null;
     };
 
-    const fetchToc = (id, latestHint) => new Promise((resolve) => {
-      fetch("/novel/intro?id=" + id, { credentials: "include" })
+    const fetchToc = (id, latestHint, detailPath, totalHint) => new Promise((resolve) => {
+      /* 小说仍是 /novel/intro；有声 /audio/intro、漫画 /comic/intro 的目录结构与小说一致。 */
+      fetch((detailPath || FAV_TYPES[favType].path) + "?id=" + id, { credentials: "include" })
         .then((res) => (res.ok ? res.text() : ""))
         .then((html) => {
           if (!html) return resolve(null);
@@ -1712,10 +1778,17 @@
               vol: volEl ? volEl.textContent.trim() : "",
             });
           });
-          const declared = parseInt((html.match(/全\s*(\d+)\s*章/) || [])[1], 10) || 0;
-          if (!rows.length && !declared) return resolve(null);
-          const data = { ts: Date.now(), total: rows.length || declared, rows, latest: latestHint };
-          tocCache[id] = data;
+          const declared = parseInt((html.match(/全\s*(\d+)\s*[章集话回]/) || [])[1], 10)
+            || parseInt((html.match(/共\s*(\d+)\s*[章集话回]/) || [])[1], 10)
+            || Number(totalHint) || 0;
+          /* 有声/漫画详情的目录多为前端渲染，服务端只给「最新：第N集/话」；用卡片总数与最新集数兜底，
+             不要因为只抓到一个「最新」链接就把总数当成 1（否则追更 book 会被误判成已读完）。 */
+          const latestNo = chapterNo(latestHint) || 0;
+          const total = Math.max(rows.length, declared, latestNo);
+          if (!total) return resolve(null);
+          if (!rows.length && latestHint) rows.push({ no: total, title: latestHint, vol: "" });
+          const data = { ts: Date.now(), total, rows, latest: latestHint };
+          tocCache[storeId(id)] = data;
           try { GM_setValue(tocKey(id), data); } catch (error) {}
           resolve(data);
         })
@@ -1744,7 +1817,7 @@
        两者分开后：重读旧章不会让未读暴涨，落后设备也不会把已追平的书显示成未读 N。
        max 允许小于 done：打开最后一章但还没读到章底时，水位线就停在上一章，那一章仍算未读。 */
     const progressOf = (id, readText) => {
-      const local = normalizeEntry(localProgress[id]);
+      const local = normalizeEntry(localProgress[storeId(id)]);
       const toc = readTocCache(id);
       /* 站点目录会加章（新更、补番外），本地旧总数会把「读到末章」算成差一章：有目录就以目录为准。 */
       const total = toc ? toc.total : (local ? local.total : 0);
@@ -1847,7 +1920,7 @@
         const id = card.id;
         if (!id || seen[id]) return;
         seen[id] = 1;
-        const local = normalizeEntry(localProgress[id]);
+        const local = normalizeEntry(localProgress[storeId(id)]);
         const cached = readTocCache(id);
         /* 本地记录和账号历史里的「续读」章节不一致时必须抓一次目录：分卷书的第N章不能直接比大小，
            没有目录就没法判断到底是谁更新（这正是「另一台读到 252，这台还停在 251」的场景）。 */
@@ -1856,7 +1929,7 @@
         const needsTotal = !local || !local.total;
         if (!needsTotal && !stale) return;
         if (cached && !stale && (!cached.latest || !card.latest || cached.latest === card.latest)) return;
-        ids.push({ id, latest: card.latest || "" });
+        ids.push({ id, latest: card.latest || "", detail: card.detail, total: card.total });
       });
       if (!ids.length) return;
       let index = 0;
@@ -1866,7 +1939,7 @@
           return;
         }
         const item = ids[index++];
-        fetchToc(item.id, item.latest).then((data) => {
+        fetchToc(item.id, item.latest, item.detail, item.total).then((data) => {
           if (!data && !retryPass) tocFailed.push(item);
           refreshProgress();
           reclassify();
@@ -1879,7 +1952,7 @@
         if (!tocFailed.length) return;
         const retry = tocFailed.splice(0, tocFailed.length);
         retry.forEach((item) => {
-          fetchToc(item.id, item.latest).then(() => { refreshProgress(); reclassify(); });
+          fetchToc(item.id, item.latest, item.detail, item.total).then(() => { refreshProgress(); reclassify(); });
         });
       }, 6000);
     };
@@ -1922,6 +1995,8 @@
         title: card.getAttribute("data-title") || "",
         latest: latestOf(card),
         finished: finishedOf(card),
+        detail: cardDetailPath(card),
+        total: cardTotal(card),
         resumeText,
         html: clone.outerHTML,
       };
@@ -1936,7 +2011,7 @@
         const match = href.match(/[?&]page=(\d+)/);
         if (match) maxPage = Math.max(maxPage, parseInt(match[1], 10));
       });
-      const base = "/member/collect?sub=fav&type=1&sort=1&asc=0&keyword=&page=";
+      const base = "/member/collect?sub=fav&type=" + favType + "&sort=1&asc=0&keyword=&page=";
       const cards = [];
       let page = 1;
       const step = () => {
@@ -2153,7 +2228,7 @@
         title: "收藏页",
         open: false,
         fields: [
-          ["favTabs", "收藏页分类 Tab（阅读中 / 追更 / 已读完）"],
+          ["favTabs", "收藏页分类 Tab（小说 / 有声 / 漫画：阅读中 / 追更 / 已读完）"],
           ["favCrossPage", "收藏页跨页统计（Tab 计数覆盖全部收藏，不限当前页）"],
           ["detailLatest", "详情页「最新：」行样式（缩小封面、去掉箭头、时间同行）"],
           ["localProgress", "本地阅读进度（章节页记录，长期保存，不受服务器 90 天限制）"],
