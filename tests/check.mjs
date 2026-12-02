@@ -335,8 +335,10 @@ assert.match(source, /const syncTabBadges = \(\),|const syncTabBadges = \(\) =>/
 assert.match(source, /const previous = document\.querySelector\("\.uaa-fav-tabs"\);\n      if \(previous\) previous\.remove\(\);/, "the tab bar must be rebuildable instead of silently returning early");
 
 /* 1.3.1-dev.30：收藏页「小说 / 有声 / 漫画」共用分类 Tab，进度/历史/目录缓存按类型隔离。 */
-assert.match(source, /const FAV_TYPES = \{ 1: \{ key: "novel", path: "\/novel\/intro" \}, 2: \{ key: "audio", path: "\/audio\/intro" \}, 3: \{ key: "comic", path: "\/comic\/intro" \} \}/, "favourite type mapping must cover novel, audio and comic");
+assert.match(source, /const FAV_TYPES = \{[\s\S]*?grid: "favGridN"[\s\S]*?grid: "favGridA"[\s\S]*?grid: "favGridC"/, "each favourite type must map to its own grid container");
 assert.match(source, /new URLSearchParams\(location\.search\)\.get\("type"\)/, "favourite type must come from the URL parameter");
+assert.match(source, /uaaCss\.split\("#favGridN"\)\.join\("#" \+ FAV_GRID_ID\)/, "collection layout CSS must target the active type's grid");
+assert.match(source, /document\.getElementById\(FAV_GRID_ID\)/, "the collection grid must be discovered by type, not hardcoded to favGridN");
 assert.match(source, /const storeId = \(id\) => \(favType === 1 \? String\(id\) : favType \+ ":" \+ id\)/, "non-novel progress keys must be namespaced by type");
 assert.match(source, /"\/member\/history\?type=" \+ favType \+ "&page="/, "account history must be read for the current content type");
 assert.match(source, /"\/member\/collect\?sub=fav&type=" \+ favType \+ "&sort=1&asc=0&keyword=&page="/, "cross-page collection must fetch the current content type");
