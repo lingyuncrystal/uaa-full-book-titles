@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UAA 书名完整显示与卡片自适应
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.3.1-dev.28
+// @version      1.3.1-dev.29
 // @description  （开发版）完整显示 UAA 小说书名，并让列表与首页书籍卡片随长标题自动增高；收藏页可按阅读中/追更/已读完分类。
 // @author       Alan
 // @icon         data:image/x-icon;base64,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AAAAAAAAAAr8AgAK+90ACvz7AAr8/wAK/P8ACvz/AAn6+QABMEoAAAAmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAr7BgAK/BoACvwyAAr7UgAK/HQACfyXAAr8MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////4B///4AD//4AAf/8A4D/+A/gf/gP8D/wH/g/8B/4H/Af+B/wH/wf8B/8H/AP/A/wD/wP8A/8D/AP/g/wD/4H8A/+B/AP/gfwD/8D8A//A/AH/wPwB/8D8Af/gfAH/4H4P/+B/////f///////////////8=
@@ -1136,13 +1136,17 @@
     error: (error && error.message) || String(error || "未知错误"),
   });
   /* 进度条目：no=最近阅读点，max=历史最高已读章号（水位线），total=全书总章数，ts=最近阅读点写入时间。
-     旧版本只有 {no,total,ts}，读取时按 max≥no 补齐，不需要迁移代码。 */
+     no 与 max 必须允许 no>max：打开最后一章但还没读到章底时，最近阅读点在最后一章、水位线却停在上一章，
+     这正是「阅读中」。旧版本只有 {no,total,ts}，没有 max 字段时才回退成 max=no。 */
   const normalizeEntry = (item) => {
     if (!item || typeof item !== "object") return null;
     const no = Math.max(0, Number(item.no) || 0);
+    /* 只认显式写下的 max：曾经把 max 当「不小于 no」补齐，结果打开一章就把水位线顶到该章，未读全部消失。 */
+    const hasMax = item.max !== null && item.max !== undefined && item.max !== "";
+    const max = hasMax ? Math.max(0, Number(item.max) || 0) : no;
     return {
       no,
-      max: Math.max(no, Number(item.max) || 0),
+      max,
       total: Math.max(0, Number(item.total) || 0),
       sort: Number(item.sort) || 0,
       title: item.title || "",
@@ -1538,8 +1542,9 @@
       return match ? match[1] : null;
     };
 
-    /* 读到第几章 = max(本地水位线, 账号历史的续读章)。账号历史是两台浏览器共享的事实，
-       网站自家的进度即使过期也不会比本地记录的更靠后，两者取大才不会「一台追完、另一台还在阅读中」。 */
+    /* 账号历史的「续读 第N章」= 最近打开过的章节，不是「已读完到第N章」：
+       站点一打开章节页就写这条记录。所以它只能补「最近阅读点」，绝不能抬已读水位线——
+       否则没读完的一章会被算成已读，书还会被提前推进「追更」。 */
     const historyNoOf = (id) => {
       const text = historyMap[id];
       if (!text) return 0;
@@ -1556,13 +1561,18 @@
       if (!local && !remoteNo && !info) return "reading";
       /* 有全书绝对章号 / 目录总数时直接比大小，避免「每卷从第1章重新计数」把追更算成阅读中。 */
       const total = (info && info.total) || 0;
-      const reached = Math.max(local ? local.max : 0, local ? local.no : 0, remoteNo, info ? info.max : 0);
+      /* 只认水位线（真读到章底），不认账号历史的「续读」：那是打开页面就写的最近阅读点。
+         把它算进来会让「刚点开最新章」立刻变成「已追平」，正是书没读完就跳进「追更」的原因。 */
+      const reached = Math.max(local ? local.max : 0, info ? info.max : 0);
       if (total > 0) {
         /* 分类看水位线：追平过就算追更，重读旧章不会把书退回「阅读中」。 */
         if (!reached) return "reading";
         if (reached < total) return "reading";
         return finished ? "finished" : "following";
       }
+      /* 没有目录时的兜底同样只认水位线：历史里出现「最新那一章的标题」只说明打开过它。
+         本地一次都没读到章底（reached=0）时，这本书必须留在「阅读中」。 */
+      if (!reached) return "reading";
       /* 没有目录时先比标题：账号历史的「续读」就是卡片上的「最新」→ 已经追平，
          这比拿「第N章」的数字硬比可靠（站点每卷重新计数，而且章名会带卷名）。 */
       const latestText = normText(latest);
@@ -1571,7 +1581,7 @@
         return finished ? "finished" : "following";
       }
       const latestNo = chapterNo(latest);
-      if (reached && latestNo != null && reached >= latestNo) return finished ? "finished" : "following";
+      if (latestNo != null && reached >= latestNo) return finished ? "finished" : "following";
       return "reading";
     };
 
@@ -1616,10 +1626,11 @@
         let entry = normalizeEntry(localProgress[id]);
         const toc = readTocCache(id);
         if (!entry) {
-          /* 本机从没读过这本，但站点历史里有：直接补一条，否则这台永远显示「未读」、/阅读中/多出一本。 */
+          /* 本机从没读过这本，但站点历史里有：补一条只为显示「读到第几章」，
+             水位线写 0 —— 历史只能证明「打开过这一章」，不能证明「读到章底」。 */
           const no = toc ? matchChapterNo(toc, historyMap[id]) : chapterNo(historyMap[id]);
           if (no == null) return;
-          localProgress[id] = { no, max: no, total: toc ? toc.total : 0, sort: 0, title: historyMap[id], ts: Date.now() };
+          localProgress[id] = { no, max: 0, total: toc ? toc.total : 0, sort: 0, title: historyMap[id], ts: Date.now() };
           changed = true;
           return;
         }
@@ -1629,9 +1640,11 @@
         if (no == null && !toc) no = chapterNo(historyMap[id]);
         if (no == null) return;
         const total = entry.total || (toc ? toc.total : 0);
-        if (no > entry.max) {
-          /* 账号历史比本地更靠后：抬水位线，最近阅读点也跟着走。 */
-          localProgress[id] = { no, max: no, total, sort: entry.sort, title: historyMap[id], ts: Date.now() };
+        if (no > Math.max(entry.no, entry.max)) {
+          /* 账号历史比本地更靠后：只推「最近阅读点」，水位线原地不动。
+             站点的「续读 第N章」是打开页面就会写的，它证明「打开了第N章」，不证明「读完了第N章」；
+             拿它抬水位线等于替用户宣布已读完，未读直接清零、书也被推进「追更」。 */
+          localProgress[id] = { no, max: entry.max, total, sort: entry.sort, title: historyMap[id], ts: Date.now() };
           changed = true;
         } else if (no === Math.max(entry.no, entry.max) && historyMap[id] && normText(historyMap[id]) !== normText(entry.title)) {
           /* 同一章：本地没存标题，或站点改了章名（「第252章 魏家（完）」是后来补的写法）——以历史为准。
@@ -1728,22 +1741,26 @@
     };
 
     /* done=最近阅读点（进度条与「读到」按它走），max=历史最高已读章号（「未读」按它算）。
-       两者分开后：重读旧章不会让未读暴涨，落后设备也不会把已追平的书显示成未读 N。 */
+       两者分开后：重读旧章不会让未读暴涨，落后设备也不会把已追平的书显示成未读 N。
+       注意 max 必须允许小于 done：打开最后一章但还没读到章底时，水位线就停在上一章。 */
     const progressOf = (id, readText) => {
       const local = normalizeEntry(localProgress[id]);
-      const localTotal = local ? local.total : 0;
-      /* 站点目录会加章（252 → 253），本地旧总数会把读完的书算成差一章：总数与水位线一起抬，取较大者。 */
-      if (localTotal > 0) {
-        const seen = Math.max(local.total, readTocCache(id) ? readTocCache(id).total : 0);
-        const done = Math.max(0, Math.min(Math.max(local.no, historyNoOf(id)), seen));
-        const max = Math.max(done, Math.min(local.max, seen));
-        return { done, max, total: seen };
-      }
       const toc = readTocCache(id);
-      if (!toc) return null;
-      const no = matchChapterNo(toc, readText);
-      const done = no == null ? 0 : Math.max(0, Math.min(no, toc.total));
-      return { done, max: done, total: toc.total };
+      /* 站点目录会加章（新更、补番外），本地旧总数会把「读到末章」算成差一章：有目录就以目录为准。 */
+      const total = toc ? toc.total : (local ? local.total : 0);
+      if (!total) return null;
+      if (local) {
+        /* 最近阅读点只认本地记录（真读到的地方），本地从没记过（no=0）才拿账号历史兜底。
+           直接拿历史的「续读」当前阅读点，会让刚点开的新章把进度条顶到最新，看着像已经读完。 */
+        const pointer = local.no || historyNoOf(id) || local.max;
+        const done = Math.max(0, Math.min(pointer, total));
+        const max = Math.max(0, Math.min(local.max, total));
+        return { done, max, total };
+      }
+      /* 本机没记录：只按目录把历史/卡片上的「读到」标题落成章号，水位线留 0（没读到章底就是没读）。 */
+      const no = toc ? matchChapterNo(toc, readText) : null;
+      const done = no == null ? 0 : Math.max(0, Math.min(no, total));
+      return { done, max: 0, total };
     };
 
     /* 行式布局写进度条 + 「93/103 · 未读 10」，书架布局只写 --uaa-progress 给封面细条。 */
@@ -1772,8 +1789,10 @@
         textEl.textContent = "";
         if (info.done > 0) {
           textEl.append(document.createTextNode(info.done + "/" + info.total));
-          /* 未读按水位线 max 算：读到第 251 章但曾经追平过，就不再显示「未读 1」。 */
-          const left = Math.max(0, info.total - Math.max(info.max, info.done));
+          /* 未读按水位线 max 算：读到第 251 章但曾经追平过，就不再显示「未读 1」。
+             max 现在允许小于 done（打开新章还没读到章底），所以必须先取两者较大者再算剩余。 */
+          const reached = Math.max(info.max, info.done);
+          const left = Math.max(0, info.total - reached);
           if (left > 0) {
             const strong = document.createElement("strong");
             strong.textContent = " · 未读 " + left;

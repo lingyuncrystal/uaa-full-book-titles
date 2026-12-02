@@ -97,6 +97,14 @@ const ENTRY = (over) => Object.assign({ no: 0, max: 0, total: 252, sort: 0, titl
   assert.deepEqual(api.normalizeEntry({ no: 7, total: 20, ts: 5 }), { no: 7, max: 7, total: 20, sort: 0, title: "", ts: 5 });
 }
 
+/* 2b. 打开新章还没读到章底：最近阅读点领先，水位线必须保持落后（不能把 no 抬成 max）。 */
+{
+  const { api } = buildHarness();
+  const entry = api.normalizeEntry({ no: 19, max: 18, total: 19, sort: 19, title: "第19章", ts: 5 });
+  assert.equal(entry.no, 19, "the latest read pointer must be kept");
+  assert.equal(entry.max, 18, "the watermark must NOT be raised to the read pointer");
+}
+
 /* 3. 重读旧章：水位线不降，但最近阅读点跟随。 */
 {
   const { api } = buildHarness();
