@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1-dev.33 - 2026-12-02
+
+- 真机验证发现有声详情页的 `<audio>` 是点播放后才创建的，先等节点再挂监听会直接放弃（10 秒后定时器结束），导致有声书永远停在「阅读中」。改为拿到 `UAA_DETAIL.resourceId` 就立刻在 document 捕获阶段挂 `ended` / `timeupdate`，后创建的播放器节点同样生效；媒体类型同时接受 `AUDIO` 与 `VIDEO`。
+- 验证方式：sctl 在真实登录态浏览器里重载详情页、检查播放器节点时序，并用合成媒体事件核对记账链路。
+
 ## 1.3.1-dev.32 - 2026-12-02
 
 - 真机检查正文页发现：有声没有独立章节页，播放器内嵌在 `/audio/intro` 详情页（`UAA_DETAIL.resourceId` + `.dt-li--on[data-episode]` 选集按钮 + `<audio>`）；漫画章节页的全局变量是 `UAA_COMIC_CHAPTER`（`comicId/no/total`），不是 `UAA_CHAPTER`。

@@ -360,6 +360,7 @@ assert.match(source, /const AUDIO_DETAIL = chapterPath === "\/audio\/intro"/, "a
 assert.match(source, /const recordAudioDetailProgress = \(\) =>/, "audio episodes must be tracked through the detail-page player");
 assert.match(source, /value\.comicId\)\) return value/, "UAA_COMIC_CHAPTER must be found by the UAA_* global scan");
 assert.match(source, /chapter\.chapterCount \|\| chapter\.total/, "comic chapters carry total instead of chapterCount");
-assert.match(source, /document\.addEventListener\("ended", finish, true\)/, "media events must be captured at document level so a replaced audio element still counts");
+assert.match(source, /document\.addEventListener\("ended", \(event\) =>/, "media events must be captured at document level so a replaced audio element still counts");
+assert.match(source, /if \(!detail \|\| !detail\.resourceId\)/, "the audio listener must attach before the player element exists");
 
 console.log("userscript metadata and adaptive-title CSS checks passed");
