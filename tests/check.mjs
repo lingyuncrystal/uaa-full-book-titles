@@ -355,4 +355,11 @@ assert.match(source, /el\.addEventListener\("ended", finish\)/, "an audio episod
 assert.match(source, /CHAPTER_TYPE === 2 \? "集" : CHAPTER_TYPE === 3 \? "话" : "章"/, "the progress toast must use the right unit");
 assert.ok(source.includes("小说 / 有声 / 漫画：阅读中 / 追更 / 已读完"), "the settings label must mention all three tabs");
 
+/* 真机验证：漫画章节页用 UAA_COMIC_CHAPTER，有声播放器内嵌在 /audio/intro 详情页。 */
+assert.match(source, /const AUDIO_DETAIL = chapterPath === "\/audio\/intro"/, "audio progress must be recorded on the embedded player page");
+assert.match(source, /const recordAudioDetailProgress = \(\) =>/, "audio episodes must be tracked through the detail-page player");
+assert.match(source, /value\.comicId\)\) return value/, "UAA_COMIC_CHAPTER must be found by the UAA_* global scan");
+assert.match(source, /chapter\.chapterCount \|\| chapter\.total/, "comic chapters carry total instead of chapterCount");
+assert.match(source, /document\.addEventListener\("ended", finish, true\)/, "media events must be captured at document level so a replaced audio element still counts");
+
 console.log("userscript metadata and adaptive-title CSS checks passed");

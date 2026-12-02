@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.1-dev.32 - 2026-12-02
+
+- 真机检查正文页发现：有声没有独立章节页，播放器内嵌在 `/audio/intro` 详情页（`UAA_DETAIL.resourceId` + `.dt-li--on[data-episode]` 选集按钮 + `<audio>`）；漫画章节页的全局变量是 `UAA_COMIC_CHAPTER`（`comicId/no/total`），不是 `UAA_CHAPTER`。
+- 有声改为在详情页监听媒体 `ended` / 接近结尾的 `timeupdate`，用播完那一刻选中的集数记账；用 document 捕获阶段监听，播放器替换 `<audio>` 节点后依然有效；切集后会按当前集数记，不会记错。
+- `commitChapterProgress` 兼容漫画章节页的 `total` 字段；`findChapter` 的 `UAA_*` 扫描已能识别 `comicId`。
+- 验证方式：sctl 在真实登录态浏览器里逐页检查 DOM、全局变量与分类计数。
+
 ## 1.3.1-dev.31 - 2026-12-02
 
 - 真机验证发现站点四类收藏各有独立容器：`favGridN`（小说）/ `favGridA`（有声）/ `favGridC`（漫画）/ `favGridV`（视频）；带 `type=2` 打开时 `favGridN` 仍是「暂无小说收藏」的空网格。dev.30 只改了拉取类型却仍写死 `#favGridN`，导致有声页 Tab 全为 0、分类拿不到卡片。
