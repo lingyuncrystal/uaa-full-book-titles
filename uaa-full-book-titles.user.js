@@ -1740,9 +1740,9 @@
       return hits[0].no;
     };
 
-    /* done=最近阅读点（进度条与「读到」按它走），max=历史最高已读章号（「未读」按它算）。
+    /* done=最近阅读点（进度条按它走），max=历史最高已读章号（「未读」按它算）。
        两者分开后：重读旧章不会让未读暴涨，落后设备也不会把已追平的书显示成未读 N。
-       注意 max 必须允许小于 done：打开最后一章但还没读到章底时，水位线就停在上一章。 */
+       max 允许小于 done：打开最后一章但还没读到章底时，水位线就停在上一章，那一章仍算未读。 */
     const progressOf = (id, readText) => {
       const local = normalizeEntry(localProgress[id]);
       const toc = readTocCache(id);
@@ -1750,8 +1750,7 @@
       const total = toc ? toc.total : (local ? local.total : 0);
       if (!total) return null;
       if (local) {
-        /* 最近阅读点只认本地记录（真读到的地方），本地从没记过（no=0）才拿账号历史兜底。
-           直接拿历史的「续读」当前阅读点，会让刚点开的新章把进度条顶到最新，看着像已经读完。 */
+        /* 进度条跟「本地记下的最近阅读点」；本地从没记过才用账号历史兜底（历史是打开页面就写的）。 */
         const pointer = local.no || historyNoOf(id) || local.max;
         const done = Math.max(0, Math.min(pointer, total));
         const max = Math.max(0, Math.min(local.max, total));
@@ -1789,10 +1788,9 @@
         textEl.textContent = "";
         if (info.done > 0) {
           textEl.append(document.createTextNode(info.done + "/" + info.total));
-          /* 未读按水位线 max 算：读到第 251 章但曾经追平过，就不再显示「未读 1」。
-             max 现在允许小于 done（打开新章还没读到章底），所以必须先取两者较大者再算剩余。 */
-          const reached = Math.max(info.max, info.done);
-          const left = Math.max(0, info.total - reached);
+          /* 未读只按水位线 max 算：最近阅读点可以领先（打开新章还没读到章底），
+             那一章没读完就得继续算作未读，否则卡片会显示「42/42」像是已经追平。 */
+          const left = Math.max(0, info.total - info.max);
           if (left > 0) {
             const strong = document.createElement("strong");
             strong.textContent = " · 未读 " + left;

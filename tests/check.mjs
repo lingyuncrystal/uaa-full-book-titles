@@ -320,7 +320,7 @@ assert.match(source, /const reconcileFromHistory = \(/, "the account-level histo
 assert.match(source, /const normalizeEntry = \(/, "progress entries must be normalised before merging");
 assert.match(source, /total: next\.total \|\| prev\.total/, "the merge must keep total instead of dropping it");
 assert.match(source, /const max = Math\.max\(no, previous \? previous\.max : 0\)/, "writing a chapter must keep the watermark");
-assert.match(source, /const reached = Math\.max\(info\.max, info\.done\);\n          const left = Math\.max\(0, info\.total - reached\)/, "未读 must be counted from the watermark, which may sit behind the latest read pointer");
+assert.match(source, /const left = Math\.max\(0, info\.total - info\.max\)/, "未读 must be counted from the watermark alone: a chapter opened but not read to the bottom is still unread");
 assert.match(source, /· 已追平/, "a caught-up book re-read from an early chapter must still show it is caught up");
 assert.match(source, /const refreshResume = \(/, "the resume line must be redrawn after reconciliation");
 assert.match(source, /data-uaa-diag/, "the settings panel must offer a sync diagnosis");
