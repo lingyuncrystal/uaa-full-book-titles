@@ -289,8 +289,14 @@ assert.match(
 /* 目录解析：站点服务端 HTML 不带 data-no，按目录顺序兜底；总章数兜底「全 N 章」。 */
 assert.match(source, /index \+ 1/, "TOC row order must be the fallback absolute chapter number");
 assert.match(source, /全\\s\*\(\\d\+\)\\s\*\[章集话回\]/, "the declared chapter/episode total must be a fallback for novel, audio and comic");
-assert.match(source, /cached\.latest === card\.latest/, "a book with new chapters must refresh its cached TOC");
-assert.match(source, /const info = progressOf\(id, resumeTextOf\(id\)\)/, "classification must reuse the TOC-based progress");
+assert.match(source, /const tocGrew = \(cached, card\) =>/, "a book with new chapters must refresh its cached TOC");
+assert.match(source, /if \(card\.latest && cached\.latest && normText\(card\.latest\) !== normText\(cached\.latest\)\) return true;/, "the cached TOC must be refreshed when the card's latest chapter differs");
+assert.match(source, /return cardNo != null && cardNo > \(Number\(cached\.total\) \|\| 0\);/, "a latest chapter beyond the cached total must also refresh the TOC");
+assert.match(source, /if \(!needsTotal && !stale && !grown\) return;/, "an updated book must not be skipped just because a local total exists");
+assert.match(source, /const node = root\.querySelector\("\.uaa-latest__ch"\) \|\| root\.querySelector\("\.cn-lcard__ch"\)/, "the latest chapter must be read from its own node, not from the whole card text");
+assert.match(source, /const latestNo = chapterNo\(latestHint\) \|\| 0;/, "the card latest chapter must be able to raise the known total");
+assert.match(source, /const total = Math\.max\(toc \? toc\.total : \(local \? local\.total : 0\), latestNo\);/, "a chapter past the cached total must stay unread, not caught up");
+assert.match(source, /const info = progressOf\(id, resumeTextOf\(id\), latest\)/, "classification must reuse the TOC-based progress");
 assert.match(source, /const reached = Math\.max\(local \? local\.max : 0, info \? info\.max : 0\)/, "classification must go by the watermark only: the account history「续读」is a recent-read pointer, not proof a chapter was finished");
 assert.match(source, /if \(reached < total\) return "reading"/, "classification must compare the watermark with the real total");
 assert.match(source, /const remoteNo = historyNoOf\(id\)/, "classification must still read the account history (for the resume line and the TOC-less fallback)");
@@ -329,7 +335,7 @@ assert.match(source, /const signature = progressSignature\(\);\n    if \(signatu
 
 /* 1.3.1-dev.28：账号历史参与分类/进度；无本地记录的书也能从历史补一条；Tab 徽标可重建。 */
 assert.match(source, /const historyNoOf = \(id\) =>/, "the account history must be able to supply a chapter number");
-assert.match(source, /const total = toc \? toc\.total : \(local \? local\.total : 0\)/, "a grown TOC must be able to raise the known total");
+assert.match(source, /const total = Math\.max\(toc \? toc\.total : \(local \? local\.total : 0\), latestNo\)/, "a grown TOC must be able to raise the known total");
 assert.match(source, /本机从没读过这本，但站点历史里有/, "a book missing locally must be healed from the account history");
 assert.match(source, /const syncTabBadges = \(\),|const syncTabBadges = \(\) =>/, "tab badges must be refreshable after reconciliation");
 assert.match(source, /const previous = document\.querySelector\("\.uaa-fav-tabs"\);\n      if \(previous\) previous\.remove\(\);/, "the tab bar must be rebuildable instead of silently returning early");

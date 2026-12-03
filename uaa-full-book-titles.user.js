@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UAA 书名完整显示与卡片自适应
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.3.1-dev.33
+// @version      1.3.1-dev.34
 // @description  （开发版）完整显示 UAA 小说书名，并让列表与首页书籍卡片随长标题自动增高；收藏页小说/有声/漫画均可按阅读中/追更/已读完分类。
 // @author       Alan
 // @icon         data:image/x-icon;base64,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AAAAAAAAAAr8AgAK+90ACvz7AAr8/wAK/P8ACvz/AAn6+QABMEoAAAAmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAr7BgAK/BoACvwyAAr7UgAK/HQACfyXAAr8MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////4B///4AD//4AAf/8A4D/+A/gf/gP8D/wH/g/8B/4H/Af+B/wH/wf8B/8H/AP/A/wD/wP8A/8D/AP/g/wD/4H8A/+B/AP/gfwD/8D8A//A/AH/wPwB/8D8Af/gfAH/4H4P/+B/////f///////////////8=
@@ -1632,7 +1632,21 @@
       const match = String(text || "").match(/第\s*(\d+)\s*[章集话回]/);
       return match ? parseInt(match[1], 10) : null;
     };
+    /* 「最新：」后的章节名优先取章节节点本身（站点自带的 .cn-lcard__ch，或脚本另建的 .uaa-latest__ch），
+       其次取「最新：」标签后面的那个元素。都不行才退回整卡正则 —— 那条正则会连带把
+       「都市 2.92K… 13小时前收藏」一起吞进来，字符串里还带着会变的相对时间，
+       既比不出「站点加了新章」，又会让每次刷新都误判成有变化：
+       读完进追更的书更新后回不到「阅读中」，一半原因就在这里。 */
     const latestOf = (root) => {
+      const node = root.querySelector(".uaa-latest__ch") || root.querySelector(".cn-lcard__ch");
+      const text = node ? node.textContent.replace(/\s+/g, " ").trim() : "";
+      if (text) return text;
+      const label = [...root.querySelectorAll("b, span, em, i, div")].find(
+        (el) => el.textContent.replace(/\s+/g, "") === "最新："
+      );
+      const next = label && label.nextElementSibling;
+      const after = next ? next.textContent.replace(/\s+/g, " ").trim() : "";
+      if (after) return after;
       const match = root.textContent.replace(/\s+/g, " ").match(/最新：\s*(第[^（(]{0,60})/);
       return match ? match[1].trim() : null;
     };
@@ -1675,7 +1689,7 @@
       const local = normalizeEntry(localProgress[storeId(id)]);
       const remote = historyMap[id] || "";
       const remoteNo = historyNoOf(id);
-      const info = progressOf(id, resumeTextOf(id));
+      const info = progressOf(id, resumeTextOf(id), latest);
       if (!local && !remoteNo && !info) return "reading";
       /* 有全书绝对章号 / 目录总数时直接比大小，避免「每卷从第1章重新计数」把追更算成阅读中。 */
       const total = (info && info.total) || 0;
@@ -1871,11 +1885,14 @@
     /* done=最近阅读点（进度条按它走），max=历史最高已读章号（「未读」按它算）。
        两者分开后：重读旧章不会让未读暴涨，落后设备也不会把已追平的书显示成未读 N。
        max 允许小于 done：打开最后一章但还没读到章底时，水位线就停在上一章，那一章仍算未读。 */
-    const progressOf = (id, readText) => {
+    const progressOf = (id, readText, latestHint) => {
       const local = normalizeEntry(localProgress[storeId(id)]);
       const toc = readTocCache(id);
-      /* 站点目录会加章（新更、补番外），本地旧总数会把「读到末章」算成差一章：有目录就以目录为准。 */
-      const total = toc ? toc.total : (local ? local.total : 0);
+      /* 站点目录会加章（新更、补番外），本地旧总数会把「读到末章」算成差一章：有目录就以目录为准。
+         目录还没抓回来或抓取失败时，卡片上的「最新：第N章/集/话」是总章数的硬下限：
+         读完进「追更」的书更新后，旧缓存里的总数会让它一直显示已追平、永远回不到「阅读中」。 */
+      const latestNo = chapterNo(latestHint) || 0;
+      const total = Math.max(toc ? toc.total : (local ? local.total : 0), latestNo);
       if (!total) return null;
       if (local) {
         /* 进度条跟「本地记下的最近阅读点」；本地从没记过才用账号历史兜底（历史是打开页面就写的）。 */
@@ -1951,7 +1968,8 @@
       document.querySelectorAll("#uaa-fav-all .cl-card, #" + FAV_GRID_ID + " .cl-card").forEach((card) => {
         const id = cardId(card);
         if (!id) return;
-        renderProgress(card, progressOf(id, cardReadText(card)));
+        /* 卡片上的「最新」也是总章数的下限：目录没抓回来时靠它判断这本书是不是又被更新了。 */
+        renderProgress(card, progressOf(id, cardReadText(card), latestOf(card)));
       });
     };
     /* 对账把本地记录抬高之后，「读到」那一行也得重画，否则数字变了文案还是旧的。 */
@@ -1966,6 +1984,15 @@
     let tocQueueStarted = false;
     /* 抓目录失败（被限流/网络抖动）会让这本书永远算不出进度、赖在「阅读中」：失败的单独排一轮重试。 */
     const tocFailed = [];
+    /* 卡片的「最新」比缓存里的目录新：站点加了章，缓存的总章数已经过时，必须重抓。
+       读完进「追更」的书更新后不回「阅读中」就是这个 —— 老逻辑先看 needsTotal/stale，
+       本地有 total 且历史标题没变就直接 return，压根没走到「最新」的比较，缓存总数永远停在旧值。 */
+    const tocGrew = (cached, card) => {
+      if (!cached) return false;
+      if (card.latest && cached.latest && normText(card.latest) !== normText(cached.latest)) return true;
+      const cardNo = chapterNo(card.latest);
+      return cardNo != null && cardNo > (Number(cached.total) || 0);
+    };
     const prefetchTocs = (cards, retryPass) => {
       if (tocQueueStarted && !retryPass) return;
       tocQueueStarted = true;
@@ -1982,8 +2009,10 @@
         const history = historyMap[id] || "";
         const stale = history && local && local.title && normText(history).indexOf(normText(local.title)) < 0;
         const needsTotal = !local || !local.total;
-        if (!needsTotal && !stale) return;
-        if (cached && !stale && (!cached.latest || !card.latest || cached.latest === card.latest)) return;
+        /* 站点更新过（卡片最新 ≠ 缓存最新）时，无论本地记录多完整都要重抓一次目录。 */
+        const grown = tocGrew(cached, card);
+        if (!needsTotal && !stale && !grown) return;
+        if (cached && !stale && !grown && (!cached.latest || !card.latest || normText(cached.latest) === normText(card.latest))) return;
         ids.push({ id, latest: card.latest || "", detail: card.detail, total: card.total });
       });
       if (!ids.length) return;
@@ -2044,7 +2073,7 @@
       const clone = card.cloneNode(true);
       applyResume(clone, resumeText);
       applyCardLayout(clone);
-      renderProgress(clone, progressOf(id, resumeText));
+      renderProgress(clone, progressOf(id, resumeText, latestOf(card)));
       return {
         id,
         title: card.getAttribute("data-title") || "",
@@ -2103,7 +2132,7 @@
           if (el) {
             /* 卡片 html 是收集时拍的快照：插进视图前按当前进度重画，切换 Tab 才不会回到旧文案。 */
             applyResume(el, resumeTextOf(card.id));
-            renderProgress(el, progressOf(card.id, resumeTextOf(card.id)));
+            renderProgress(el, progressOf(card.id, resumeTextOf(card.id), card.latest));
             view.appendChild(el);
           }
         });
@@ -2231,7 +2260,7 @@
             const cardIdValue = cardId(card);
             applyResume(card, resumeTextOf(cardIdValue));
             applyCardLayout(card);
-            renderProgress(card, progressOf(cardIdValue, resumeTextOf(cardIdValue)));
+            renderProgress(card, progressOf(cardIdValue, resumeTextOf(cardIdValue), latestOf(card)));
           });
           buildTabs(grid, cards);
           refreshProgress();
