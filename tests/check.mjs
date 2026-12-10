@@ -6,7 +6,9 @@ const source = await readFile(
   "utf8",
 );
 
-assert.match(source, /@version\s+1\.3\.1/);
+// 版本号只校验「语义化版本 + 可选 -dev.N 后缀」的格式，不写死具体数字：
+// 写死会让每次发布（dev 或正式版 bump）都误报失败。
+assert.match(source, /@version\s+\d+\.\d+\.\d+(?:-dev\.\d+)?\s*$/m, "version must be semver with optional -dev.N suffix");
 assert.match(source, /@grant\s+GM_addStyle/);
 const iconMatch = source.match(
   /^\/\/ @icon\s+data:image\/x-icon;base64,([A-Za-z0-9+/=]+)$/m,

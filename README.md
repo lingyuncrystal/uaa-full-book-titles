@@ -1,6 +1,6 @@
-# UAA 书名完整显示与卡片自适应
+# UAA 阅读增强（书名完整 + 收藏分类 + 进度同步）
 
-面向 ScriptCat、Tampermonkey 和 Violentmonkey 的轻量用户脚本，用于完整显示 UAA 小说书名，并让书籍卡片随标题长度自动增高。
+面向 ScriptCat、Tampermonkey 和 Violentmonkey 的用户脚本：完整显示 UAA 书名并让卡片随长标题自动增高，同时提供收藏页「阅读中 / 追更 / 已读完」分类（小说 / 有声 / 漫画）、本地阅读进度与坚果云 WebDAV 跨端同步、手机端三种收藏布局。
 
 ## 功能
 
@@ -42,6 +42,8 @@
 <https://raw.githubusercontent.com/lingyuncrystal/uaa-full-book-titles/main/uaa-full-book-titles.user.js>
 
 脚本内置固定的下载与更新地址，后续可直接通过脚本管理器检查更新。
+
+> ⚠️ **改名提示（1.4.0 起）**：`@name` 由「UAA 书名完整显示与卡片自适应」改为「UAA 阅读增强（书名完整 + 收藏分类 + 进度同步）」，脚本管理器会视为新脚本。升级请**先删除旧版，再安装新版**，否则两个脚本会同时作用在同一页面。
 
 ## 验证
 
