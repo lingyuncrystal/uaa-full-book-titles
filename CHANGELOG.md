@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.2 - 2026-12-10
+
+- 已在 SleazyFork 建立脚本页（[610089](https://sleazyfork.org/zh-CN/scripts/610089)），README 补充安装入口与更新说明。
+- 本版同时用于验证「GitHub push → SleazyFork Webhook → 抓取 raw → 按 @version 发布」整条自动发布链路；代码逻辑无改动。
+
 ## 1.4.1 - 2026-12-10
 
 - 补上 `@license MIT` 元数据：仓库与 README 一直是 MIT，但脚本头部漏了声明，SleazyFork 发布时会因此要求「是否不声明许可证」确认。代码逻辑无改动。

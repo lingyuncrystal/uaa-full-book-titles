@@ -39,6 +39,10 @@
 
 手机浏览器安装 ScriptCat、Tampermonkey 或 Violentmonkey 后，打开以下地址即可安装：
 
+**SleazyFork 脚本页**（推荐，带版本历史与自动更新）：<https://sleazyfork.org/zh-CN/scripts/610089>
+
+GitHub raw 直链（无需登录 SleazyFork）：
+
 <https://raw.githubusercontent.com/lingyuncrystal/uaa-full-book-titles/main/uaa-full-book-titles.user.js>
 
 脚本内置固定的下载与更新地址，后续可直接通过脚本管理器检查更新。
