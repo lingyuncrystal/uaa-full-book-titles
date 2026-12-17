@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.3-dev.2 - 2026-12-17
+
+亚瑟真机诊断结果：`GET ✓ HTTP 200，云端 84 本`、`PUT ✗ 网络错误（PUT）`。即 @connect 授权、Basic 认证、账号密码、域名与手机网络全部正常，问题精确锁定在 PUT 写方法；GET 带 `Authorization` 自定义头也能成功，故 WebView/CORS 预检的猜想排除（GM_xhr 确实在原生层发跨域请求）。
+
+- 同步诊断从「单发 PUT 探测」升级为**写方法梯度探测** `probeVariants()`，三项依次执行，均写回刚读到的云端原文、文件内容不变：`PUT（仅必要头，无 If-Match）` → `PUT + If-Match` → `POST + X-HTTP-Method-Override: PUT`。用于区分是 PUT 方法、请求体还是 `If-Match` 自定义头不被支持，以及 POST 隧道是否可达。
+- 新增 `variantVerdict()` 纯函数，按梯度结果给出可执行修复方向：仅头问题 → 去掉 If-Match 改读后比对；PUT/If-Match 都可用 → 疑似限流或偶发重试；仅 POST 可达 → 试 Method-Override 隧道（需确认服务端真执行了 PUT）；写方法全不可达 → 换中转通道（fetch 兜底已被 CORS 实测排除）。
+- 面板逐行显示每项 ✓/✗ 与状态码、通道结论、修复方向，再接原有的本地/云端差异对比。
+- 测试：harness 增加「仅 If-Match 被拒」模拟，新增 3 组用例覆盖结论四分支、探测顺序与只读性、全不可达结论；`npm test` 全通过。真机梯度复测待用户在亚瑟上执行。
+
 ## 1.4.3-dev.1 - 2026-12-17
 
 用于 iOS 亚瑟浏览器复测「网络错误（PUT）」的通道诊断版，不改同步写逻辑。

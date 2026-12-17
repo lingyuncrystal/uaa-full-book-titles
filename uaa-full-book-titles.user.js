@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UAA 阅读增强（书名完整 + 收藏分类 + 进度同步）
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.4.3-dev.1
+// @version      1.4.3-dev.2
 // @description  （研发版）完整显示 UAA 的小说书名，并让列表、首页与收藏卡片随长标题自动增高；收藏页的小说 / 有声 / 漫画按「阅读中 / 追更 / 已读完」分类并跨页统计；本地阅读进度分「最近阅读点」与「最高已读水位线」两档，支持坚果云 WebDAV 跨端同步与同步诊断；手机端提供行式 / 书架 / 三列三种收藏布局。
 // @author       Alan
 // @license      MIT
@@ -1313,6 +1313,41 @@
       return { ok: false, error: (error && error.message) || String(error || "未知错误") };
     }
   };
+  /* 梯度探测：逐项排除「PUT 方法 / 请求体 / 自定义头」哪一层不被脚本管理器支持。
+     每项都写回刚读到的云端原文，且尽量带必然不匹配的 If-Match，文件内容不会变。 */
+  const PROBE_VARIANTS = [
+    { key: "PUT（仅必要头，无 If-Match）", method: "PUT", extra: null },
+    { key: "PUT + If-Match", method: "PUT", extra: { "If-Match": PROBE_ETAG } },
+    { key: "POST + X-HTTP-Method-Override: PUT", method: "POST", extra: { "X-HTTP-Method-Override": "PUT", "If-Match": PROBE_ETAG } },
+  ];
+  const probeVariants = async (rawText) => {
+    const payload = rawText || "{}";
+    const results = [];
+    for (const variant of PROBE_VARIANTS) {
+      try {
+        const res = await webdavRequest(variant.method, payload, null, 8000, variant.extra);
+        results.push({ key: variant.key, ok: true, status: res.status });
+      } catch (error) {
+        results.push({ key: variant.key, ok: false, error: (error && error.message) || String(error || "未知错误") });
+      }
+    }
+    return results;
+  };
+  /* 由梯度结果给出可执行的修复方向（纯函数，便于单测）。 */
+  const variantVerdict = (results) => {
+    const byKey = (key) => results.find((r) => r.key === key);
+    const plainPut = byKey("PUT（仅必要头，无 If-Match）");
+    const ifMatchPut = byKey("PUT + If-Match");
+    const postOverride = byKey("POST + X-HTTP-Method-Override: PUT");
+    if (plainPut && plainPut.ok && (!ifMatchPut || !ifMatchPut.ok)) {
+      return "PUT 方法可用，问题只在 If-Match 自定义头：可去掉该头，改由读后比对/合并保证不覆盖别的设备。";
+    }
+    if (plainPut && plainPut.ok) return "PUT 与 If-Match 都可用；本次失败可能是限流或偶发，重试一次同步确认。";
+    if (postOverride && postOverride.ok && postOverride.status < 400) {
+      return "PUT 不通但 POST 可达：可试 X-HTTP-Method-Override 隧道（需先确认坚果云真的执行了 PUT，而不是只回了成功）。";
+    }
+    return "写方法（PUT/POST 带 body）在该脚本管理器上均不可达：只能换中转通道（Worker/自建代理转发 PUT）或换存储，fetch 兜底已被 CORS 实测排除。";
+  };
   /* 上传：带 If-Match 防止覆盖别的设备刚写进去的进度；冲突就重新拉取合并再写，最多三轮。 */
   const pushMerged = async (etag) => {
     await ensureParentDir();
@@ -2466,13 +2501,16 @@
             }
             lines.push("GET ✓ HTTP 200" + (remote.etag ? "，ETag " + remote.etag : "") +
               "，云端 " + Object.keys(remote.map).length + " 本");
-            lines.push("正在检测 PUT 通道（只读探测，不会改动云端文件）…");
+            lines.push("正在梯度检测写方法（只读探测，不会改动云端文件）…");
             render();
-            const probe = await probePut(remote.raw);
-            lines[lines.length - 1] = probe.ok
-              ? "PUT ✓ HTTP " + probe.status + "（只读探测，云端文件未改动）"
-              : "PUT ✗ " + probe.error;
-            lines.push("结论：" + channelVerdict(true, probe.ok));
+            const variants = await probeVariants(remote.raw);
+            lines[lines.length - 1] = "写方法梯度检测（均写回云端原文，文件不变）：";
+            variants.forEach((v) => {
+              lines.push(v.ok ? "  ✓ " + v.key + " → HTTP " + v.status : "  ✗ " + v.key + " → " + v.error);
+            });
+            const anyOk = variants.some((v) => v.ok);
+            lines.push("通道结论：" + channelVerdict(true, anyOk));
+            lines.push("修复方向：" + variantVerdict(variants));
             const local = loadProgress();
             const ids = Object.keys(Object.assign({}, local, remote.map));
             let behind = 0;
@@ -2499,7 +2537,7 @@
               lines.push(...rows);
             }
             render();
-            stateEl2.classList.toggle("is-error", !probe.ok || behind > 0);
+            stateEl2.classList.toggle("is-error", !anyOk || behind > 0);
           }).catch((error) => {
             lines.push("检测异常：" + ((error && error.message) || String(error)));
             stateEl2.classList.add("is-error");

@@ -31,6 +31,11 @@ const buildHarness = (options = {}) => {
       setTimeout(() => config.onerror({ error: "Load failed" }), 0);
       return;
     }
+    /* 模拟「PUT 方法可用，但自定义 If-Match 头被管理器拒绝」的兼容缺陷。 */
+    if (options.failIfMatch && config.method === "PUT" && config.headers && config.headers["If-Match"]) {
+      setTimeout(() => config.onerror({ error: "header rejected" }), 0);
+      return;
+    }
     const method = config.method;
     const headers = config.headers || {};
     let res;
@@ -73,7 +78,7 @@ const buildHarness = (options = {}) => {
   const body = source.slice(start, end);
   const factory = new Function(
     "GM_getValue", "GM_setValue", "GM_xmlhttpRequest", "document", "window", "btoa", "setTimeout", "clearTimeout",
-    body + "\nreturn { loadProgress, saveProgress, mergeProgress, normalizeEntry, syncProgress, scheduleSync, flushOnLeave, loadSyncState, saveSyncConfig, progressSignature, pushMerged, networkErrorMessage, probePut, channelVerdict };",
+    body + "\nreturn { loadProgress, saveProgress, mergeProgress, normalizeEntry, syncProgress, scheduleSync, flushOnLeave, loadSyncState, saveSyncConfig, progressSignature, pushMerged, networkErrorMessage, probePut, channelVerdict, probeVariants, variantVerdict, PROBE_VARIANTS };",
   );
   const api = factory(
     GM_getValue, GM_setValue, GM_xmlhttpRequest, fakeDocument, fakeWindow,
@@ -265,6 +270,43 @@ const ENTRY = (over) => Object.assign({ no: 0, max: 0, total: 252, sort: 0, titl
   assert.match(api.channelVerdict(false, false), /与 PUT 无关/);
   assert.match(api.channelVerdict(true, false), /GET 通、PUT 不通/);
   assert.match(api.channelVerdict(true, true), /双通道正常/);
+}
+
+/* 15. 梯度结论四分支：头问题 / 偶发 / POST 隧道 / 只能换通道。 */
+{
+  const { api } = buildHarness();
+  const K1 = "PUT（仅必要头，无 If-Match）";
+  const K2 = "PUT + If-Match";
+  const K3 = "POST + X-HTTP-Method-Override: PUT";
+  assert.match(api.variantVerdict([{ key: K1, ok: true }, { key: K2, ok: false }, { key: K3, ok: false }]), /问题只在 If-Match/);
+  assert.match(api.variantVerdict([{ key: K1, ok: true }, { key: K2, ok: true }, { key: K3, ok: false }]), /偶发/);
+  assert.match(api.variantVerdict([{ key: K1, ok: false }, { key: K2, ok: false }, { key: K3, ok: true, status: 200 }]), /Override 隧道/);
+  assert.match(api.variantVerdict([{ key: K1, ok: false }, { key: K2, ok: false }, { key: K3, ok: true, status: 405 }]), /换中转通道/);
+  assert.match(api.variantVerdict([{ key: K1, ok: false }, { key: K2, ok: false }, { key: K3, ok: false }]), /换中转通道/);
+}
+
+/* 16. 梯度探测顺序与只读性：只有带 If-Match 的 PUT 失败，云端内容不变。 */
+{
+  const raw = JSON.stringify({ progress: { a: { no: 3, max: 3 } } });
+  const { api, requests, getServer } = buildHarness({ server: { body: raw, etag: "v1" }, failIfMatch: true });
+  api.saveSyncConfig({ url: "https://dav.example/uaa/p.json", user: "u", pass: "p" });
+  const results = await api.probeVariants(raw);
+  assert.equal(results.length, api.PROBE_VARIANTS.length);
+  assert.equal(results[0].ok, true, "PUT without If-Match must succeed");
+  assert.equal(results[1].ok, false, "PUT with If-Match must fail");
+  assert.equal(results[2].ok, true);
+  assert.equal(getServer().body, raw, "the remote file must not change");
+  requests.forEach((r) => assert.equal(r.data, raw, "every probe must write back the exact remote body"));
+  assert.match(api.variantVerdict(results), /问题只在 If-Match/);
+}
+
+/* 17. 写方法全部不可达时，结论必须指向换通道而非 fetch 兜底。 */
+{
+  const { api } = buildHarness({ failNetwork: ["PUT", "POST"] });
+  api.saveSyncConfig({ url: "https://dav.example/uaa/p.json", user: "u", pass: "p" });
+  const results = await api.probeVariants("{}");
+  assert.ok(results.every((r) => !r.ok));
+  assert.match(api.variantVerdict(results), /换中转通道/);
 }
 
 console.log("sync logic checks passed");
