@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         UAA 阅读增强（书名完整 + 收藏分类 + 进度同步）
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.4.2
-// @description  完整显示 UAA 的小说书名，并让列表、首页与收藏卡片随长标题自动增高；收藏页的小说 / 有声 / 漫画按「阅读中 / 追更 / 已读完」分类并跨页统计；本地阅读进度分「最近阅读点」与「最高已读水位线」两档，支持坚果云 WebDAV 跨端同步与同步诊断；手机端提供行式 / 书架 / 三列三种收藏布局。
+// @version      1.4.3-dev.1
+// @description  （研发版）完整显示 UAA 的小说书名，并让列表、首页与收藏卡片随长标题自动增高；收藏页的小说 / 有声 / 漫画按「阅读中 / 追更 / 已读完」分类并跨页统计；本地阅读进度分「最近阅读点」与「最高已读水位线」两档，支持坚果云 WebDAV 跨端同步与同步诊断；手机端提供行式 / 书架 / 三列三种收藏布局。
 // @author       Alan
 // @license      MIT
 // @icon         data:image/x-icon;base64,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AAAAAAAAAAr8AgAK+90ACvz7AAr8/wAK/P8ACvz/AAn6+QABMEoAAAAmAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAr7BgAK/BoACvwyAAr7UgAK/HQACfyXAAr8MAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////4B///4AD//4AAf/8A4D/+A/gf/gP8D/wH/g/8B/4H/Af+B/wH/wf8B/8H/AP/A/wD/wP8A/8D/AP/g/wD/4H8A/+B/AP/gfwD/8D8A//A/AH/wPwB/8D8Af/gfAH/4H4P/+B/////f///////////////8=
-// @downloadURL  https://raw.githubusercontent.com/lingyuncrystal/uaa-full-book-titles/main/uaa-full-book-titles.user.js
-// @updateURL    https://raw.githubusercontent.com/lingyuncrystal/uaa-full-book-titles/main/uaa-full-book-titles.user.js
+// @downloadURL  https://raw.githubusercontent.com/lingyuncrystal/uaa-full-book-titles/dev/uaa-full-book-titles.user.js
+// @updateURL    https://raw.githubusercontent.com/lingyuncrystal/uaa-full-book-titles/dev/uaa-full-book-titles.user.js
 // @match        *://vip261112.com/*
 // @match        *://*.vip261112.com/*
 // @include      /^https?:\/\/(?:[^/]+\.)?uaa[a-z0-9-]*\.com(?::\d+)?(?:\/|$)/
@@ -1198,6 +1198,34 @@
     const match = raw.match(new RegExp("^" + name + ":\\s*(.+)$", "im"));
     return match ? match[1].trim().replace(/^W\//, "").replace(/"/g, "") : "";
   };
+  /* 网络层失败信息必须自带方法与地址：旧文案写死「请确认 ScriptCat 已允许访问」，
+     在亚瑟等手机脚本管理器上是误导，也看不出到底是哪一步、哪个域名失败。 */
+  const requestErrorDetail = (detail) => {
+    const parts = [];
+    try {
+      if (detail) {
+        /* 不同管理器的 onerror 参数形状不同：TM 给 {error}，有的给 Error 或直接给字符串。 */
+        const err = typeof detail === "string" ? detail : (detail.error || detail.message);
+        if (err) parts.push("error=" + String(err).slice(0, 160));
+        if (detail.status) parts.push("status=" + detail.status);
+        if (detail.responseText) parts.push("body=" + String(detail.responseText).slice(0, 160));
+        if (detail.responseHeaders) parts.push("headers=" + String(detail.responseHeaders).slice(0, 160));
+      }
+    } catch (error) {}
+    return parts.length ? "（" + parts.join("；") + "）" : "";
+  };
+  const networkErrorMessage = (method, url, detail, timedOut) =>
+    (timedOut ? "请求超时" : "网络错误") + "（" + method + "）→ " + url +
+    "：GM_xmlhttpRequest " + (timedOut ? "在超时前未收到响应" : "在网络层失败，未收到 HTTP 响应") +
+    requestErrorDetail(detail) +
+    "。请确认脚本管理器已允许访问 dav.jianguoyun.com（@connect 授权），以及手机网络能访问该域名。";
+  /* 通道检测结论（纯函数，便于单测）：GET 与 PUT 分开判定，
+     避免把「脚本管理器不支持 PUT」误判成跨域授权或账号密码问题。 */
+  const channelVerdict = (getOk, putOk) => {
+    if (!getOk) return "GET 就不通：问题在跨域授权 / 账号密码 / 手机网络，与 PUT 无关；先确认脚本管理器已允许访问 dav.jianguoyun.com。";
+    if (!putOk) return "GET 通、PUT 不通：该脚本管理器的 GM_xhr 对带 body 的 PUT（或自定义 If-Match 头）支持不全，这是「网络错误（PUT）」的根因方向。";
+    return "GET / PUT 双通道正常；若仍同步失败，检查 If-Match 冲突、坚果云限流或路径权限。";
+  };
   const webdavRequest = (method, payload, urlOverride, timeoutMs, extraHeaders) => new Promise((resolve, reject) => {
     const cfg = loadSyncConfig();
     const target = urlOverride || cfg.url;
@@ -1210,7 +1238,7 @@
     const timer = setTimeout(() => {
       if (settled) return;
       settled = true;
-      reject(new Error("请求超时（" + method + "，" + Math.round(limit / 1000) + " 秒）"));
+      reject(new Error(networkErrorMessage(method, target, null, true)));
     }, limit);
     const finish = (fn) => {
       if (settled) return;
@@ -1225,19 +1253,20 @@
       data: payload == null ? undefined : payload,
       timeout: limit,
       onload: (res) => finish(() => resolve(res)),
-      ontimeout: () => finish(() => reject(new Error("请求超时（" + method + "）"))),
-      onerror: () => finish(() => reject(new Error("网络错误（" + method + "）：请确认 ScriptCat 已允许访问 dav.jianguoyun.com"))),
+      ontimeout: (detail) => finish(() => reject(new Error(networkErrorMessage(method, target, detail, true)))),
+      onerror: (detail) => finish(() => reject(new Error(networkErrorMessage(method, target, detail, false)))),
     });
   });
-  /* 返回 { map, etag, exportedAt }；读取失败返回 null，调用方据此拒绝上传，避免用空表覆盖云端。 */
+  /* 返回 { map, etag, exportedAt, raw }（raw 是云端原文，供只读 PUT 探测回写）；
+     读取失败返回 null，调用方据此拒绝上传，避免用空表覆盖云端。 */
   const pullRemote = async () => {
     try {
       const res = await webdavRequest("GET");
-      if (res.status === 404) return { map: {}, etag: "", exportedAt: "" };
+      if (res.status === 404) return { map: {}, etag: "", exportedAt: "", raw: "" };
       if (res.status === 401) { recordSyncFailure(new Error("账号或应用密码错误（401）")); return null; }
       if (res.status !== 200) { recordSyncFailure(new Error("读取远程记录失败（HTTP " + res.status + "）")); return null; }
       const parsed = JSON.parse(res.responseText || "{}");
-      return { map: parsed.progress || parsed || {}, etag: headerOf(res, "ETag"), exportedAt: parsed.exportedAt || "" };
+      return { map: parsed.progress || parsed || {}, etag: headerOf(res, "ETag"), exportedAt: parsed.exportedAt || "", raw: res.responseText || "" };
     } catch (error) {
       recordSyncFailure(error);
       return null;
@@ -1271,6 +1300,18 @@
     if (res.status === 401) throw new Error("账号或应用密码错误（401）");
     if (res.status === 404) throw new Error("路径不存在（HTTP 404）：请确认 WebDAV 地址在坚果云中可写，例如 https://dav.jianguoyun.com/dav/uaa/uaa-read-progress.json");
     return { ok: false, status: res.status };
+  };
+  /* 只读 PUT 探测：If-Match 给一个必然不匹配的值，通道正常时服务端回 412 而不改文件；
+     即使服务端忽略 If-Match，写入的也是刚读到的云端原文，内容仍不变。
+     用途：区分「GET 通、PUT 不通」这类脚本管理器兼容问题，不产生文件内容变更，也不算一次真实上传。 */
+  const PROBE_ETAG = '"uaa-diagnostic-probe-never-match"';
+  const probePut = async (rawText) => {
+    try {
+      const res = await webdavRequest("PUT", rawText || "{}", null, 10000, { "If-Match": PROBE_ETAG });
+      return { ok: true, status: res.status };
+    } catch (error) {
+      return { ok: false, error: (error && error.message) || String(error || "未知错误") };
+    }
   };
   /* 上传：带 If-Match 防止覆盖别的设备刚写进去的进度；冲突就重新拉取合并再写，最多三轮。 */
   const pushMerged = async (etag) => {
@@ -2408,14 +2449,30 @@
         renderSyncState();
         panel.querySelector("[data-uaa-diag]").addEventListener("click", () => {
           const stateEl2 = panel.querySelector("[data-uaa-sync-state]");
-          stateEl2.textContent = "正在读取云端记录…";
+          const lines = ["同步诊断 · 通道检测"];
+          const render = () => { stateEl2.textContent = lines.join("\n"); };
           stateEl2.classList.remove("is-error");
-          pullRemote().then((remote) => {
+          lines.push("正在检测 GET 通道…");
+          render();
+          /* GET 与 PUT 分开测：GET 通而 PUT 不通时，结论是脚本管理器不支持带 body 的 PUT，
+             而不是跨域授权或账号密码问题；PUT 探测只读，不会改动云端文件。 */
+          pullRemote().then(async (remote) => {
             if (!remote) {
-              stateEl2.textContent = "同步诊断：读取云端失败 —— " + (loadSyncState().error || "请检查地址/账号/应用密码");
+              lines.push("GET ✗ " + (loadSyncState().error || "读取云端失败（请检查地址/账号/应用密码）"));
+              lines.push("结论：" + channelVerdict(false, false));
               stateEl2.classList.add("is-error");
+              render();
               return;
             }
+            lines.push("GET ✓ HTTP 200" + (remote.etag ? "，ETag " + remote.etag : "") +
+              "，云端 " + Object.keys(remote.map).length + " 本");
+            lines.push("正在检测 PUT 通道（只读探测，不会改动云端文件）…");
+            render();
+            const probe = await probePut(remote.raw);
+            lines[lines.length - 1] = probe.ok
+              ? "PUT ✓ HTTP " + probe.status + "（只读探测，云端文件未改动）"
+              : "PUT ✗ " + probe.error;
+            lines.push("结论：" + channelVerdict(true, probe.ok));
             const local = loadProgress();
             const ids = Object.keys(Object.assign({}, local, remote.map));
             let behind = 0;
@@ -2434,14 +2491,19 @@
             const onlyLocal = ids.filter((id) => local[id] && !remote.map[id]).length;
             const onlyRemote = ids.filter((id) => !local[id] && remote.map[id]).length;
             if (!ids.length) {
-              stateEl2.textContent = "同步诊断：本地与云端都还没有阅读记录。";
-              return;
+              lines.push("本地与云端都还没有阅读记录。");
+            } else {
+              lines.push("本地 " + Object.keys(local).length + " 本 / 云端 " + Object.keys(remote.map).length +
+                " 本，差异 " + behind + " 本；仅本地有 " + onlyLocal + " 本，仅云端有 " + onlyRemote + " 本（云端更新于 " +
+                (remote.exportedAt ? new Date(remote.exportedAt).toLocaleString("zh-CN", { hour12: false }) : "未知") + "）");
+              lines.push(...rows);
             }
-            stateEl2.textContent = "同步诊断：本地 " + Object.keys(local).length + " 本，云端 " + Object.keys(remote.map).length +
-              " 本，差异 " + behind + " 本；仅本地有 " + onlyLocal + " 本，仅云端有 " + onlyRemote + " 本（云端更新于 " +
-              (remote.exportedAt ? new Date(remote.exportedAt).toLocaleString("zh-CN", { hour12: false }) : "未知") + "）\n" +
-              rows.join("\n");
-            if (behind) stateEl2.classList.add("is-error");
+            render();
+            stateEl2.classList.toggle("is-error", !probe.ok || behind > 0);
+          }).catch((error) => {
+            lines.push("检测异常：" + ((error && error.message) || String(error)));
+            stateEl2.classList.add("is-error");
+            render();
           });
         });
         panel.querySelector("[data-uaa-clear]").addEventListener("click", () => {

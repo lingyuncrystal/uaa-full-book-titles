@@ -26,6 +26,11 @@ const buildHarness = (options = {}) => {
 
   const GM_xmlhttpRequest = (config) => {
     requests.push({ method: config.method, url: config.url, headers: config.headers, data: config.data });
+    /* 模拟手机脚本管理器的网络层失败：直接走 onerror，不产生 HTTP 响应。 */
+    if ((options.failNetwork || []).includes(config.method)) {
+      setTimeout(() => config.onerror({ error: "Load failed" }), 0);
+      return;
+    }
     const method = config.method;
     const headers = config.headers || {};
     let res;
@@ -68,7 +73,7 @@ const buildHarness = (options = {}) => {
   const body = source.slice(start, end);
   const factory = new Function(
     "GM_getValue", "GM_setValue", "GM_xmlhttpRequest", "document", "window", "btoa", "setTimeout", "clearTimeout",
-    body + "\nreturn { loadProgress, saveProgress, mergeProgress, normalizeEntry, syncProgress, scheduleSync, flushOnLeave, loadSyncState, saveSyncConfig, progressSignature, pushMerged };",
+    body + "\nreturn { loadProgress, saveProgress, mergeProgress, normalizeEntry, syncProgress, scheduleSync, flushOnLeave, loadSyncState, saveSyncConfig, progressSignature, pushMerged, networkErrorMessage, probePut, channelVerdict };",
   );
   const api = factory(
     GM_getValue, GM_setValue, GM_xmlhttpRequest, fakeDocument, fakeWindow,
@@ -201,6 +206,65 @@ const ENTRY = (over) => Object.assign({ no: 0, max: 0, total: 252, sort: 0, titl
   api.scheduleSync();
   await new Promise((r) => setTimeout(r, 30));
   assert.equal(requests.filter((r) => r.method === "PUT").length, before, "an unchanged map must not be re-uploaded");
+}
+
+/* 10. 网络层错误文案：通用、带方法与地址、带 onerror 细节，且不再写死 ScriptCat。 */
+{
+  const { api } = buildHarness();
+  const msg = api.networkErrorMessage(
+    "PUT", "https://dav.jianguoyun.com/dav/uaa/uaa-read-progress.json",
+    { error: "Load failed" }, false,
+  );
+  assert.match(msg, /网络错误（PUT）/);
+  assert.match(msg, /dav\.jianguoyun\.com/);
+  assert.match(msg, /Load failed/);
+  assert.doesNotMatch(msg, /ScriptCat/);
+  assert.match(api.networkErrorMessage("GET", "https://dav.example/p.json", null, true), /请求超时（GET）/);
+}
+
+/* 11. 真实 onerror 路径（PUT 网络层失败）：错误落盘且能看出方法与域名。 */
+{
+  const { api } = buildHarness({ failNetwork: ["PUT"] });
+  api.saveSyncConfig({ url: "https://dav.example/uaa/p.json", user: "u", pass: "p" });
+  api.saveProgress({ a: ENTRY({ no: 3, max: 3 }) });
+  await assert.rejects(() => api.syncProgress("push"), /网络错误（PUT）/);
+  const state = api.loadSyncState();
+  assert.equal(state.ok, false);
+  assert.match(state.error, /dav\.example\/uaa\/p\.json/);
+  assert.match(state.error, /Load failed/);
+  assert.doesNotMatch(state.error, /ScriptCat/);
+}
+
+/* 12. PUT 只读探测：写回云端原文 + 必然不匹配的 If-Match，云端内容不变。 */
+{
+  const raw = JSON.stringify({ exportedAt: "2026-12-01T00:00:00Z", progress: { a: { no: 3, max: 3 } } });
+  const { api, requests, getServer } = buildHarness({ server: { body: raw, etag: "v1" } });
+  api.saveSyncConfig({ url: "https://dav.example/uaa/p.json", user: "u", pass: "p" });
+  const result = await api.probePut(raw);
+  const put = requests.find((r) => r.method === "PUT");
+  assert.equal(result.ok, true);
+  assert.equal(result.status, 412, "a never-matching If-Match must be rejected by the server");
+  assert.equal(put.data, raw, "probe must write back the exact remote body");
+  assert.notEqual(put.headers["If-Match"], "v1");
+  assert.equal(getServer().body, raw, "the remote file must not change");
+}
+
+/* 13. PUT 探测遇到网络层失败：返回可读的失败对象（供面板显示结论）。 */
+{
+  const { api } = buildHarness({ failNetwork: ["PUT"] });
+  api.saveSyncConfig({ url: "https://dav.example/uaa/p.json", user: "u", pass: "p" });
+  const result = await api.probePut("{}");
+  assert.equal(result.ok, false);
+  assert.match(result.error, /网络错误（PUT）/);
+  assert.match(result.error, /dav\.example\/uaa\/p\.json/);
+}
+
+/* 14. 通道结论三分支：GET 不通 / GET 通 PUT 不通 / 双通道正常。 */
+{
+  const { api } = buildHarness();
+  assert.match(api.channelVerdict(false, false), /与 PUT 无关/);
+  assert.match(api.channelVerdict(true, false), /GET 通、PUT 不通/);
+  assert.match(api.channelVerdict(true, true), /双通道正常/);
 }
 
 console.log("sync logic checks passed");

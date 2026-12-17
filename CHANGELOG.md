@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.3-dev.1 - 2026-12-17
+
+用于 iOS 亚瑟浏览器复测「网络错误（PUT）」的通道诊断版，不改同步写逻辑。
+
+- **网络层错误文案通用化**：`onerror` / `ontimeout` 现在统一经 `networkErrorMessage()` 生成，带失败方法、完整 WebDAV 地址与 `error/status/body/headers` 细节；删掉写死的「请确认 ScriptCat 已允许访问」，避免在亚瑟等手机脚本管理器上误导。同步状态里落盘的错误信息也随之可读。
+- **同步诊断升级为 GET / PUT 双通道检测**：先 GET 读云端，再用 `probePut()` 做一次**只读 PUT 探测**（`If-Match` 给必然不匹配的值，通道正常时服务端回 412；即使服务端忽略该头，写回的也是刚读到的云端原文，文件内容不变）。面板逐行显示 GET ✓/✗、PUT ✓/✗ 与结论。
+- **结论判定抽成纯函数 `channelVerdict()`**：GET 不通 → 跨域授权/凭据/网络问题，与 PUT 无关；GET 通而 PUT 不通 → 脚本管理器的 GM_xhr 对带 body 的 PUT 或自定义 `If-Match` 头支持不全；两者皆通 → 检查冲突、限流或路径权限。原有「本地/云端差异、仅本地有/仅云端有」对比保留在结论之后。
+- 元数据：`@version 1.4.3-dev.1`，`@name` 保持与正式版一致（避免亚瑟视为新脚本而丢配置），`@downloadURL` / `@updateURL` 指向 `dev` 分支 raw。
+- 测试：`tests/sync-logic.mjs` 增加网络层失败模拟（`onerror`）与 5 组用例，覆盖错误文案、错误落盘、只读探测不改云端、探测失败、结论三分支；`npm test` 全通过。真机复测待用户在亚瑟上执行。
+
 ## 1.4.2 - 2026-12-10
 
 - 已在 SleazyFork 建立脚本页（[610089](https://sleazyfork.org/zh-CN/scripts/610089)），README 补充安装入口与更新说明。
