@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UAA 阅读增强（书名完整 + 收藏分类 + 进度同步）
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.4.3-dev.3
+// @version      1.4.3-dev.4
 // @description  （研发版）完整显示 UAA 的小说书名，并让列表、首页与收藏卡片随长标题自动增高；收藏页的小说 / 有声 / 漫画按「阅读中 / 追更 / 已读完」分类并跨页统计；本地阅读进度分「最近阅读点」与「最高已读水位线」两档，支持坚果云 WebDAV 跨端同步与同步诊断；手机端提供行式 / 书架 / 三列三种收藏布局。
 // @author       Alan
 // @license      MIT
@@ -1222,9 +1222,11 @@
     "。请确认脚本管理器已允许访问 dav.jianguoyun.com（@connect 授权），以及手机网络能访问该域名。";
   /* 通道检测结论（纯函数，便于单测）：GET 与 PUT 分开判定，
      避免把「脚本管理器不支持 PUT」误判成跨域授权或账号密码问题。 */
-  const channelVerdict = (getOk, putOk) => {
+  const channelVerdict = (getOk, putOk, relayOk) => {
     if (!getOk) return "GET 就不通：问题在跨域授权 / 账号密码 / 手机网络，与 PUT 无关；先确认脚本管理器已允许访问 dav.jianguoyun.com。";
-    if (!putOk) return "GET 通、PUT 不通：该脚本管理器的 GM_xhr 对带 body 的 PUT（或自定义 If-Match 头）支持不全，这是「网络错误（PUT）」的根因方向。";
+    if (!putOk) return relayOk
+      ? "GET 通、PUT 不通：该脚本管理器的 GM_xhr 未实现带 body 的 PUT；但 POST 中转通道已可用，上传改走中转即可。"
+      : "GET 通、PUT 不通：该脚本管理器的 GM_xhr 对带 body 的 PUT（或自定义 If-Match 头）支持不全，这是「网络错误（PUT）」的根因方向。";
     return "GET / PUT 双通道正常；若仍同步失败，检查 If-Match 冲突、坚果云限流或路径权限。";
   };
   const webdavRequest = (method, payload, urlOverride, timeoutMs, extraHeaders) => new Promise((resolve, reject) => {
@@ -2596,9 +2598,11 @@
             variants.forEach((v) => {
               lines.push(v.ok ? "  ✓ " + v.key + " → HTTP " + v.status : "  ✗ " + v.key + " → " + v.error);
             });
-            /* 通道结论只看直连的三项，别把「POST 中转可用」误说成直连 PUT 正常。 */
-            const directOk = variants.slice(0, 3).some((v) => v.ok);
-            lines.push("通道结论：" + channelVerdict(true, directOk));
+            /* 只看前两项直连 PUT：第三项 POST override 收到 501 只说明 POST 能到服务端，
+               不代表直连写通道可用；更不能把「POST 中转可用」误说成直连 PUT 正常。 */
+            const directPutOk = variants.slice(0, 2).some((v) => v.ok);
+            const relayOk = variants.some((v) => v.key === "POST 中转" && v.ok);
+            lines.push("通道结论：" + channelVerdict(true, directPutOk, relayOk));
             lines.push("修复方向：" + variantVerdict(variants));
             const local = loadProgress();
             const ids = Object.keys(Object.assign({}, local, remote.map));
@@ -2626,7 +2630,7 @@
               lines.push(...rows);
             }
             render();
-            stateEl2.classList.toggle("is-error", (!directOk && !variants.some((v) => v.key === "POST 中转" && v.ok)) || behind > 0);
+            stateEl2.classList.toggle("is-error", (!directPutOk && !relayOk) || behind > 0);
           }).catch((error) => {
             lines.push("检测异常：" + ((error && error.message) || String(error)));
             stateEl2.classList.add("is-error");

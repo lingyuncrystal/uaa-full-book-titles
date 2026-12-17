@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.3-dev.4 - 2026-12-17
+
+真机梯度复测确认「POST 中转」通道可用（上游 HTTP 412，即坚果云确实执行了代发的 PUT 且只读探测未改动云端文件）。本版只修诊断结论的一处措辞误导，**同步写逻辑完全未动**。
+
+- 修正「通道结论」：原 `directOk` 把第三项 `POST + X-HTTP-Method-Override: PUT` 收到 501 也算成直连写通道可用，导致面板在两项 PUT 全 ✗ 时仍显示「GET / PUT 双通道正常」。现改为只看前两项直连 PUT（`directPutOk`），并新增 `relayOk` 传给 `channelVerdict()`。
+- `channelVerdict(getOk, putOk, relayOk)` 新增第三参数：GET 通、直连 PUT 不通但中转可用时，输出「该脚本管理器的 GM_xhr 未实现带 body 的 PUT；但 POST 中转通道已可用，上传改走中转即可」；未配置中转时保持原文案兼容。
+- 面板错误态判定同步改用 `directPutOk` / `relayOk`。新增 3 条断言覆盖中转可用与不可用两分支；`npm test` 全通过。
+
 ## 1.4.3-dev.3 - 2026-12-17
 
 兼容改造：亚瑟只实现 GET/POST、未实现 PUT（dev.2 梯度结果 + curl 佐证 501 来自坚果云 nginx），因此新增 **POST 中转上传通道**，桌面端仍走原来的 WebDAV 直连 PUT。

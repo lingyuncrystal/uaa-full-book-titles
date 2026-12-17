@@ -278,6 +278,9 @@ const ENTRY = (over) => Object.assign({ no: 0, max: 0, total: 252, sort: 0, titl
   assert.match(api.channelVerdict(false, false), /与 PUT 无关/);
   assert.match(api.channelVerdict(true, false), /GET 通、PUT 不通/);
   assert.match(api.channelVerdict(true, true), /双通道正常/);
+  assert.match(api.channelVerdict(true, false, true), /POST 中转通道已可用/);
+  assert.doesNotMatch(api.channelVerdict(true, false, true), /双通道正常/);
+  assert.match(api.channelVerdict(true, false, false), /根因方向/);
 }
 
 /* 15. 梯度结论四分支：头问题 / 偶发 / POST 隧道 / 只能换通道。 */
