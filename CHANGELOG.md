@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.4.3 - 2026-12-17
+
+正式版：合并 1.4.3-dev.1 ～ dev.6。**新增 Upstash REST 直连同步通道（推荐）**，解决手机脚本管理器（iOS 亚瑟）不支持 GM_xhr PUT 导致「网络错误（PUT）」无法跨端同步的问题；同时收尾设置面板交互。亚瑟真机已验证 GET/POST 直连链路与 84 本进度同步成功。
+
+### 同步通道（三档，向后兼容）
+
+- **Upstash REST（推荐，BYOC）**：用户填自己的 Upstash REST URL + Token 即可，读 `GET /get/{key}`、写 `POST /set/{key}`，Token 走 `Authorization: Bearer`；无需坚果云账号、应用密码、WebDAV 地址或中转服务，每人消耗自己的免费额度（500K 命令/月），脚本作者不运营后端。键名可选，默认 `uaa-read-progress`。
+- **无 ETag 的冲突保护**：用云端原文短哈希 `simpleHash()` 作应用层乐观锁，写前 GET 比对，不一致返回 412 交给原有 `pushMerged` 重拉合并（最多三轮）；成功后回写新哈希，`flushOnLeave` 覆盖保护同样保留。
+- **POST 中转（亚瑟等手机管理器）**：亚瑟的 GM_xhr 未实现带 body 的 PUT（真机梯度探测 + curl 佐证），上传改走 POST 到中转服务，由服务端代发 PUT 到坚果云；保留 401/404/412 语义与冲突重试，`ensureParentDir` 跳过 MKCOL。配套 `uaa-webdav-relay/` 为无依赖 Node 服务：只放行 `dav.jianguoyun.com` 的 `/dav/` 路径防 SSRF、凭据只在当次请求体不落盘、自身始终回 200 以免亚瑟把 4xx 当网络错误。
+- **直连 WebDAV（PUT，桌面端）** 行为不变。头部 `@connect` 补 `uaa-webdav-relay.app.workbuddy.host` 与 `*.upstash.io`；真机验证亚瑟不检查 `@connect` 白名单，Tampermonkey 严格执行但支持通配符，故两端通吃。
+
+### 诊断与错误可见性
+
+- 「同步诊断」由单一 GET 升级为 GET / PUT 双通道 → 三项写方法梯度探测 → 追加 POST 中转探测 → Upstash 模式下独立的读/写两项检测；所有写探测都写回云端原文（或必然不匹配的 If-Match），**不改动云端文件**。
+- `onerror` 带 `status` 时按正常响应处理（亚瑟把非 2xx 也走 onerror 并传完整响应对象）；`onerror`/`ontimeout` 统一由 `networkErrorMessage()` 生成，带方法、完整地址与响应细节，去掉写死的「请确认 ScriptCat 已允许访问」误导文案；同步失败落盘并在设置面板显示。
+- `channelVerdict` 增加中转可用分支，`variantVerdict` 给出具体修复方向；dev.4 修正了「两项直连 PUT 全失败却显示双通道正常」的误判。
+
+### 设置面板
+
+- 「上传通道」提到最前，表单按通道分组显隐；全新配置默认 Upstash，填过坚果云三项的老配置保持直连（不会突然失去同步）；隐藏项仍参与保存，切通道不丢凭据。
+- 面板 `z-index` 提到 `2147483647`、每次打开挪回 `body` 末尾；面板与遮罩加 `overscroll-behavior: contain`、遮罩 `touch-action: none`，打开时锁 `body` 滚动；在面板冒泡层截断 click / pointer / touch / wheel / touchmove，避免触发后面网页的全局监听。
+- 临时操作提示改用独立的 `[data-uaa-note]`，不再写进可能被隐藏的通道分组说明。
+
+### 其他
+
+- README 新增「同步通道」小节与跨端配置说明；`tests/` 增加 Upstash REST 与中转服务模拟、并发变更注入、通道默认与分组归属断言，`npm test` 全通过。
+- 面板真机手感（切换显隐、点击/滚动是否还穿透）与日常自动同步仍需用户在实际使用中确认；本环境无浏览器实测能力。
+
 ## 1.4.3-dev.6 - 2026-12-17
 
 设置面板交互修复：按上传通道隐藏无关表单、默认 Upstash，并解决面板层级与事件穿透。**同步写逻辑一行未动。**
