@@ -36,6 +36,14 @@ const buildHarness = (options = {}) => {
       setTimeout(() => config.onerror({ error: "header rejected" }), 0);
       return;
     }
+    /* 模拟 POST 中转服务：自身始终 200，上游 WebDAV 状态放在 JSON.status。 */
+    if (config.url === "https://relay.example/sync") {
+      const queue = options.relayStatuses;
+      const upstream = queue && queue.length ? queue.shift() : (options.relayStatus || 201);
+      const body = JSON.stringify({ ok: upstream >= 200 && upstream < 300, status: upstream, etag: "e-relay" });
+      setTimeout(() => config.onload({ status: 200, responseText: body, responseHeaders: "" }), 0);
+      return;
+    }
     const method = config.method;
     const headers = config.headers || {};
     let res;
@@ -78,7 +86,7 @@ const buildHarness = (options = {}) => {
   const body = source.slice(start, end);
   const factory = new Function(
     "GM_getValue", "GM_setValue", "GM_xmlhttpRequest", "document", "window", "btoa", "setTimeout", "clearTimeout",
-    body + "\nreturn { loadProgress, saveProgress, mergeProgress, normalizeEntry, syncProgress, scheduleSync, flushOnLeave, loadSyncState, saveSyncConfig, progressSignature, pushMerged, networkErrorMessage, probePut, channelVerdict, probeVariants, variantVerdict, PROBE_VARIANTS };",
+    body + "\nreturn { loadProgress, saveProgress, mergeProgress, normalizeEntry, syncProgress, scheduleSync, flushOnLeave, loadSyncState, saveSyncConfig, progressSignature, pushMerged, networkErrorMessage, probePut, channelVerdict, probeVariants, variantVerdict, PROBE_VARIANTS, relayConfigured, relayRequest };",
   );
   const api = factory(
     GM_getValue, GM_setValue, GM_xmlhttpRequest, fakeDocument, fakeWindow,
@@ -280,9 +288,9 @@ const ENTRY = (over) => Object.assign({ no: 0, max: 0, total: 252, sort: 0, titl
   const K3 = "POST + X-HTTP-Method-Override: PUT";
   assert.match(api.variantVerdict([{ key: K1, ok: true }, { key: K2, ok: false }, { key: K3, ok: false }]), /问题只在 If-Match/);
   assert.match(api.variantVerdict([{ key: K1, ok: true }, { key: K2, ok: true }, { key: K3, ok: false }]), /偶发/);
-  assert.match(api.variantVerdict([{ key: K1, ok: false }, { key: K2, ok: false }, { key: K3, ok: true, status: 200 }]), /Override 隧道/);
-  assert.match(api.variantVerdict([{ key: K1, ok: false }, { key: K2, ok: false }, { key: K3, ok: true, status: 405 }]), /换中转通道/);
+  assert.match(api.variantVerdict([{ key: K1, ok: false }, { key: K2, ok: false }, { key: K3, ok: true, status: 501 }]), /用 POST 中转服务代发 PUT/);
   assert.match(api.variantVerdict([{ key: K1, ok: false }, { key: K2, ok: false }, { key: K3, ok: false }]), /换中转通道/);
+  assert.match(api.variantVerdict([{ key: "POST 中转", ok: true, status: 412 }]), /POST 中转通道可用/);
 }
 
 /* 16. 梯度探测顺序与只读性：只有带 If-Match 的 PUT 失败，云端内容不变。 */
@@ -307,6 +315,45 @@ const ENTRY = (over) => Object.assign({ no: 0, max: 0, total: 252, sort: 0, titl
   const results = await api.probeVariants("{}");
   assert.ok(results.every((r) => !r.ok));
   assert.match(api.variantVerdict(results), /换中转通道/);
+}
+
+/* 18. relay 模式：上传走 POST 中转，不发直连 PUT / MKCOL；上游 412 仍走重拉合并重试。 */
+{
+  const { api, requests } = buildHarness({
+    server: { body: JSON.stringify({ progress: { b: { no: 5, max: 5 } } }), etag: "v1" },
+    relayStatuses: [412, 201],
+  });
+  api.saveSyncConfig({
+    url: "https://dav.example/uaa/p.json", user: "u", pass: "p",
+    mode: "relay", relayUrl: "https://relay.example/sync",
+  });
+  api.saveProgress({ a: ENTRY({ no: 3, max: 3 }) });
+  assert.equal(api.relayConfigured(), true);
+  await api.syncProgress("push");
+  const posts = requests.filter((r) => r.method === "POST" && r.url === "https://relay.example/sync");
+  assert.equal(posts.length, 2, "a 412 from the relay must trigger re-pull and one retry");
+  assert.equal(requests.filter((r) => r.method === "PUT").length, 0, "relay mode must not send a direct PUT");
+  assert.equal(requests.filter((r) => r.method === "MKCOL").length, 0, "relay mode must not send MKCOL");
+  const body = JSON.parse(posts[0].data);
+  assert.equal(body.url, "https://dav.example/uaa/p.json");
+  assert.equal(body.user, "u");
+  assert.ok(JSON.parse(body.payload).progress.a, "the progress map must travel in the POST body");
+  assert.equal(api.loadSyncState().ok, true);
+}
+
+/* 19. 配置 relay 时梯度探测追加第 4 项，只读探测（412）也被判定为中转可用。 */
+{
+  const raw = JSON.stringify({ progress: { a: { no: 3, max: 3 } } });
+  const { api } = buildHarness({ server: { body: raw, etag: "v1" }, relayStatus: 412 });
+  api.saveSyncConfig({
+    url: "https://dav.example/uaa/p.json", user: "u", pass: "p",
+    mode: "relay", relayUrl: "https://relay.example/sync",
+  });
+  const results = await api.probeVariants(raw);
+  assert.equal(results.length, 4);
+  assert.equal(results[3].key, "POST 中转");
+  assert.equal(results[3].ok, true);
+  assert.match(api.variantVerdict(results), /POST 中转通道可用/);
 }
 
 console.log("sync logic checks passed");

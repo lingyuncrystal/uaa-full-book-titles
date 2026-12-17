@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.3-dev.3 - 2026-12-17
+
+兼容改造：亚瑟只实现 GET/POST、未实现 PUT（dev.2 梯度结果 + curl 佐证 501 来自坚果云 nginx），因此新增 **POST 中转上传通道**，桌面端仍走原来的 WebDAV 直连 PUT。
+
+- **中转服务** `uaa-webdav-relay/`（Node 原生 http/https，无依赖，监听 `PORT`、绑定 `0.0.0.0`）：`POST /sync` 收 `{url, user, pass, payload, etag}`，代发 PUT 到坚果云；只放行 `dav.jianguoyun.com` 的 `/dav/` 路径（防 SSRF）；账号/应用密码只在当次请求体里、不落盘不打印；可选 `RELAY_TOKEN` 环境变量；**中转自身始终回 HTTP 200**，上游状态放 JSON.status，避免手机管理器把 4xx 当 onerror；支持 CORS 预检。已用托管发布上线，线上 POST 实测能拿到坚果云上游 401，本地假凭据/SSRF/OPTIONS 验证通过。
+- **脚本侧**：新增 `relayConfigured()` / `relayRequest()`；`putRemote()` 在中转模式下改用 POST 中转（保留 401/404/412 语义与冲突重试），`ensureParentDir()` 跳过 MKCOL；设置面板新增「上传通道（直连 / POST 中转）」「中转地址」「中转密钥（可选）」；`@connect` 加中转域名。
+- **诊断修正**：`webdavRequest` 的 `onerror` 若带 `status` 就当正常响应交给上层按状态码处理（亚瑟把非 2xx 也走 onerror）；梯度探测在配置中转后追加「POST 中转」只读项；`variantVerdict` 修正「POST 收到 501 = 通道可达」的误判并新增中转可用结论。
+- 测试：harness 增加中转服务模拟与 `relayStatuses` 队列，新增 2 组用例覆盖「relay 模式不发 PUT/MKCOL、412 重拉合并重试」和「梯度探测追加中转项」；`npm test` 全通过。真机配置与复测待用户在亚瑟上执行。
+
 ## 1.4.3-dev.2 - 2026-12-17
 
 亚瑟真机诊断结果：`GET ✓ HTTP 200，云端 84 本`、`PUT ✗ 网络错误（PUT）`。即 @connect 授权、Basic 认证、账号密码、域名与手机网络全部正常，问题精确锁定在 PUT 写方法；GET 带 `Authorization` 自定义头也能成功，故 WebView/CORS 预检的猜想排除（GM_xhr 确实在原生层发跨域请求）。

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UAA 阅读增强（书名完整 + 收藏分类 + 进度同步）
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.4.3-dev.2
+// @version      1.4.3-dev.3
 // @description  （研发版）完整显示 UAA 的小说书名，并让列表、首页与收藏卡片随长标题自动增高；收藏页的小说 / 有声 / 漫画按「阅读中 / 追更 / 已读完」分类并跨页统计；本地阅读进度分「最近阅读点」与「最高已读水位线」两档，支持坚果云 WebDAV 跨端同步与同步诊断；手机端提供行式 / 书架 / 三列三种收藏布局。
 // @author       Alan
 // @license      MIT
@@ -18,6 +18,7 @@
 // @grant        GM_registerMenuCommand
 // @grant        GM_xmlhttpRequest
 // @connect      dav.jianguoyun.com
+// @connect      uaa-webdav-relay.app.workbuddy.host
 // @noframes
 // ==/UserScript==
 
@@ -1254,7 +1255,65 @@
       timeout: limit,
       onload: (res) => finish(() => resolve(res)),
       ontimeout: (detail) => finish(() => reject(new Error(networkErrorMessage(method, target, detail, true)))),
-      onerror: (detail) => finish(() => reject(new Error(networkErrorMessage(method, target, detail, false)))),
+      /* 有些手机脚本管理器把「收到非 2xx 响应」也走 onerror，但会带 status/headers：
+         这时当正常响应交给上层按状态码处理，不能误报成网络层失败。 */
+      onerror: (detail) => finish(() => {
+        const status = detail && Number(detail.status) ? Number(detail.status) : 0;
+        if (status) {
+          resolve({
+            status,
+            responseText: String((detail && detail.responseText) || ""),
+            responseHeaders: typeof (detail && detail.responseHeaders) === "string" ? detail.responseHeaders : "",
+          });
+        } else {
+          reject(new Error(networkErrorMessage(method, target, detail, false)));
+        }
+      }),
+    });
+  });
+  const relayConfigured = () => {
+    const cfg = loadSyncConfig();
+    return cfg.mode === "relay" && !!cfg.relayUrl;
+  };
+  /* 手机端（亚瑟等）的 GM_xhr 没有实现 PUT：把上传数据 POST 到中转服务，由服务端代发 PUT。
+     中转服务自身始终回 200，把上游 WebDAV 状态放在 JSON.status 里，避免管理器把 4xx 当 onerror。 */
+  const relayRequest = (payload, etag) => new Promise((resolve, reject) => {
+    const cfg = loadSyncConfig();
+    const target = cfg.relayUrl;
+    if (!target) return reject(new Error("中转地址未配置"));
+    const headers = { "Content-Type": "application/json" };
+    if (cfg.relayToken) headers["X-Relay-Token"] = cfg.relayToken;
+    const data = JSON.stringify({ url: cfg.url, user: cfg.user, pass: cfg.pass, payload, etag: etag || "" });
+    const limit = 20000;
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error(networkErrorMessage("POST", target, null, true)));
+    }, limit);
+    const finish = (fn) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn();
+    };
+    GM_xmlhttpRequest({
+      method: "POST",
+      url: target,
+      headers,
+      data,
+      timeout: limit,
+      onload: (res) => finish(() => {
+        let out = {};
+        try { out = JSON.parse(res.responseText || "{}"); } catch (error) {}
+        resolve({ status: Number(out.status) || res.status || 0, etag: out.etag || "", error: out.error || "" });
+      }),
+      ontimeout: (detail) => finish(() => reject(new Error(networkErrorMessage("POST", target, detail, true)))),
+      onerror: (detail) => finish(() => {
+        const status = detail && Number(detail.status) ? Number(detail.status) : 0;
+        if (status) resolve({ status, etag: "", error: "" });
+        else reject(new Error(networkErrorMessage("POST", target, detail, false)));
+      }),
     });
   });
   /* 返回 { map, etag, exportedAt, raw }（raw 是云端原文，供只读 PUT 探测回写）；
@@ -1277,6 +1336,8 @@
   let dirReady = false;
   const ensureParentDir = async () => {
     if (dirReady) return;
+    /* 中转模式下目录由服务端 PUT 时自动处理，别再发管理器不支持的 MKCOL。 */
+    if (relayConfigured()) { dirReady = true; return; }
     const cfg = loadSyncConfig();
     if (!cfg.url) return;
     let url;
@@ -1295,6 +1356,13 @@
   };
   const putRemote = async (etag) => {
     const payload = JSON.stringify({ exportedAt: new Date().toISOString(), progress: loadProgress() }, null, 2);
+    if (relayConfigured()) {
+      const out = await relayRequest(payload, etag);
+      if (out.status >= 200 && out.status < 300) return { ok: true, etag: out.etag };
+      if (out.status === 401) throw new Error("账号或应用密码错误（401，经中转）");
+      if (out.status === 404) throw new Error("路径不存在（HTTP 404，经中转）：请确认 WebDAV 地址在坚果云中可写");
+      return { ok: false, status: out.status };
+    }
     const res = await webdavRequest("PUT", payload, null, 15000, etag ? { "If-Match": etag } : null);
     if (res.status >= 200 && res.status < 300) return { ok: true, etag: headerOf(res, "ETag") };
     if (res.status === 401) throw new Error("账号或应用密码错误（401）");
@@ -1331,6 +1399,15 @@
         results.push({ key: variant.key, ok: false, error: (error && error.message) || String(error || "未知错误") });
       }
     }
+    /* 已配置中转时再验一次 POST 中转通道：带必然不匹配的 If-Match，服务端转发后云端文件不变。 */
+    if (relayConfigured()) {
+      try {
+        const out = await relayRequest(payload, PROBE_ETAG);
+        results.push({ key: "POST 中转", ok: out.status > 0 && out.status < 500, status: out.status, error: out.error || "" });
+      } catch (error) {
+        results.push({ key: "POST 中转", ok: false, error: (error && error.message) || String(error || "未知错误") });
+      }
+    }
     return results;
   };
   /* 由梯度结果给出可执行的修复方向（纯函数，便于单测）。 */
@@ -1339,12 +1416,17 @@
     const plainPut = byKey("PUT（仅必要头，无 If-Match）");
     const ifMatchPut = byKey("PUT + If-Match");
     const postOverride = byKey("POST + X-HTTP-Method-Override: PUT");
+    const relay = byKey("POST 中转");
+    if (relay && relay.ok) {
+      return "POST 中转通道可用（上游 HTTP " + relay.status + "）：把「上传通道」设为 POST 中转即可，服务端代发 PUT 到坚果云。";
+    }
     if (plainPut && plainPut.ok && (!ifMatchPut || !ifMatchPut.ok)) {
       return "PUT 方法可用，问题只在 If-Match 自定义头：可去掉该头，改由读后比对/合并保证不覆盖别的设备。";
     }
     if (plainPut && plainPut.ok) return "PUT 与 If-Match 都可用；本次失败可能是限流或偶发，重试一次同步确认。";
-    if (postOverride && postOverride.ok && postOverride.status < 400) {
-      return "PUT 不通但 POST 可达：可试 X-HTTP-Method-Override 隧道（需先确认坚果云真的执行了 PUT，而不是只回了成功）。";
+    if (postOverride && postOverride.ok) {
+      return "PUT 不可达，但 POST 通道可达（服务端回 HTTP " + postOverride.status +
+        "，坚果云不接受 POST/override）：用 POST 中转服务代发 PUT 即可，无需换存储。";
     }
     return "写方法（PUT/POST 带 body）在该脚本管理器上均不可达：只能换中转通道（Worker/自建代理转发 PUT）或换存储，fetch 兜底已被 CORS 实测排除。";
   };
@@ -2434,6 +2516,12 @@
           '<label class="uaa-settings__field"><span>WebDAV 文件地址</span><input type="text" data-uaa-dav="url" value="' + (davConfig.url || "https://dav.jianguoyun.com/dav/uaa/uaa-read-progress.json") + '"></label>' +
           '<label class="uaa-settings__field"><span>账号（坚果云邮箱）</span><input type="text" data-uaa-dav="user" value="' + (davConfig.user || "") + '"></label>' +
           '<label class="uaa-settings__field"><span>应用密码（在坚果云安全选项中生成，不是登录密码）</span><input type="password" data-uaa-dav="pass" value="' + (davConfig.pass || "") + '"></label>' +
+          '<label class="uaa-settings__field"><span>上传通道</span><select data-uaa-dav="mode">' +
+          '<option value="direct"' + (davConfig.mode !== "relay" ? " selected" : "") + '>直连 WebDAV（PUT，桌面端）</option>' +
+          '<option value="relay"' + (davConfig.mode === "relay" ? " selected" : "") + '>POST 中转（亚瑟等手机管理器）</option>' +
+          '</select></label>' +
+          '<label class="uaa-settings__field"><span>中转地址（POST 通道时必填）</span><input type="text" data-uaa-dav="relayUrl" placeholder="https://…/sync?sharecode=…" value="' + String(davConfig.relayUrl || "").replace(/"/g, "&quot;") + '"></label>' +
+          '<label class="uaa-settings__field"><span>中转密钥（可选）</span><input type="text" data-uaa-dav="relayToken" value="' + String(davConfig.relayToken || "").replace(/"/g, "&quot;") + '"></label>' +
           '<label class="uaa-settings__row"><input type="checkbox" data-uaa-dav="enabled"' + (davConfig.enabled !== false ? " checked" : "") + '><span>自动同步（记录后合并上传；收藏页打开时拉取并由较新的一方回写）</span></label>' +
           '<div class="uaa-sync-state" data-uaa-sync-state></div>' +
           '<div class="uaa-settings__foot"><button type="button" data-uaa-sync>立即同步</button></div>' +
@@ -2508,8 +2596,9 @@
             variants.forEach((v) => {
               lines.push(v.ok ? "  ✓ " + v.key + " → HTTP " + v.status : "  ✗ " + v.key + " → " + v.error);
             });
-            const anyOk = variants.some((v) => v.ok);
-            lines.push("通道结论：" + channelVerdict(true, anyOk));
+            /* 通道结论只看直连的三项，别把「POST 中转可用」误说成直连 PUT 正常。 */
+            const directOk = variants.slice(0, 3).some((v) => v.ok);
+            lines.push("通道结论：" + channelVerdict(true, directOk));
             lines.push("修复方向：" + variantVerdict(variants));
             const local = loadProgress();
             const ids = Object.keys(Object.assign({}, local, remote.map));
@@ -2537,7 +2626,7 @@
               lines.push(...rows);
             }
             render();
-            stateEl2.classList.toggle("is-error", !anyOk || behind > 0);
+            stateEl2.classList.toggle("is-error", (!directOk && !variants.some((v) => v.key === "POST 中转" && v.ok)) || behind > 0);
           }).catch((error) => {
             lines.push("检测异常：" + ((error && error.message) || String(error)));
             stateEl2.classList.add("is-error");
