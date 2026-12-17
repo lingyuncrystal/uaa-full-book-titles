@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UAA 阅读增强（书名完整 + 收藏分类 + 进度同步）
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.4.3-dev.5
+// @version      1.4.3-dev.6
 // @description  （研发版）完整显示 UAA 的小说书名，并让列表、首页与收藏卡片随长标题自动增高；收藏页的小说 / 有声 / 漫画按「阅读中 / 追更 / 已读完」分类并跨页统计；本地阅读进度分「最近阅读点」与「最高已读水位线」两档，支持坚果云 WebDAV 跨端同步与同步诊断；手机端提供行式 / 书架 / 三列三种收藏布局。
 // @author       Alan
 // @license      MIT
@@ -937,7 +937,8 @@
     #uaa-settings {
       position: fixed !important;
       inset: 0 !important;
-      z-index: 99999 !important;
+      /* 站点浮层常见 99999~2147483647，取 32 位有符号上限才能稳居最顶层。 */
+      z-index: 2147483647 !important;
       display: none;
       align-items: center !important;
       justify-content: center !important;
@@ -947,6 +948,9 @@
       position: absolute !important;
       inset: 0 !important;
       background: rgba(0, 0, 0, 0.55) !important;
+      /* 遮罩上滑动不应带动页面滚动或触发下拉刷新。 */
+      touch-action: none !important;
+      overscroll-behavior: contain !important;
     }
 
     #uaa-settings .uaa-settings__panel {
@@ -954,6 +958,9 @@
       width: min(440px, calc(100vw - 32px)) !important;
       max-height: 80vh !important;
       overflow: auto !important;
+      /* 面板滚到边界时不要把滚动链传给 body，避免后面的网页跟着滚。 */
+      overscroll-behavior: contain !important;
+      -webkit-overflow-scrolling: touch !important;
       border-radius: 14px !important;
       background: #1c1c22 !important;
       color: #e8e6ec !important;
@@ -1093,6 +1100,13 @@
       font-family: inherit !important;
     }
 
+    /* 上传通道专属表单分组：切换通道时整组隐藏。
+       !important 是必需的——上面 .uaa-settings__field 用了 display:flex !important，
+       普通的 [hidden] 规则压不住子元素，所以直接压在容器上。 */
+    #uaa-settings [hidden] {
+      display: none !important;
+    }
+
 
 `;
   /* 收藏页布局三选一（行式 / 书架 / 三列）；favLayout 为 site 时三块全部裁掉，保留站点原样。 */
@@ -1132,16 +1146,25 @@
     try { GM_setValue(SYNC_KEY, next); } catch (error) {}
     return next;
   };
+  const SYNC_MODES = ["upstash", "direct", "relay"];
+  /* 有效通道：没显式选过通道时，填过坚果云三项的老配置继续按直连走（向后兼容），
+     全新配置默认 Upstash。运行侧与设置面板共用这个函数，避免两边解释不一致。 */
+  const effectiveSyncMode = (cfg) => {
+    if (cfg && SYNC_MODES.includes(cfg.mode)) return cfg.mode;
+    return cfg && cfg.url && cfg.user && cfg.pass ? "direct" : "upstash";
+  };
+  /* 面板里 data-uaa-channel="direct relay" 这类分组是否对当前通道可见（纯函数，便于单测）。 */
+  const channelVisible = (mode, channels) => String(channels || "").split(/\s+/).includes(mode);
   const syncConfigured = () => {
     const cfg = loadSyncConfig();
     if (cfg.enabled === false) return false;
     /* Upstash REST 通道只用 GET/POST 直连，不需要坚果云账号与 WebDAV 地址。 */
-    if (cfg.mode === "upstash") return !!(cfg.upstashUrl && cfg.upstashToken);
+    if (effectiveSyncMode(cfg) === "upstash") return !!(cfg.upstashUrl && cfg.upstashToken);
     return !!(cfg.url && cfg.user && cfg.pass);
   };
   const upstashConfigured = () => {
     const cfg = loadSyncConfig();
-    return cfg.mode === "upstash" && !!cfg.upstashUrl && !!cfg.upstashToken;
+    return effectiveSyncMode(cfg) === "upstash" && !!cfg.upstashUrl && !!cfg.upstashToken;
   };
   /* Upstash 没有 ETag：用云端原文的短哈希做应用层乐观锁，让 412 冲突重试链路原样复用。 */
   const simpleHash = (text) => {
@@ -1330,7 +1353,7 @@
   });
   const relayConfigured = () => {
     const cfg = loadSyncConfig();
-    return cfg.mode === "relay" && !!cfg.relayUrl;
+    return effectiveSyncMode(cfg) === "relay" && !!cfg.relayUrl;
   };
   /* 手机端（亚瑟等）的 GM_xhr 没有实现 PUT：把上传数据 POST 到中转服务，由服务端代发 PUT。
      中转服务自身始终回 200，把上游 WebDAV 状态放在 JSON.status 里，避免管理器把 4xx 当 onerror。 */
@@ -2582,6 +2605,19 @@
 
   /* ===== UAA 设置面板（脚本菜单打开） ===== */
   (function initSettings() {
+    let savedBodyOverflow = "";
+    const hidePanel = (panel) => {
+      panel.style.display = "none";
+      document.body.style.overflow = savedBodyOverflow;
+    };
+    const showPanel = (panel) => {
+      savedBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      /* 同 z-index 时 DOM 靠后者在上：站点可能后插入浮层，每次打开都把面板挪回末尾。
+         移动节点不会丢失已绑定的事件。 */
+      document.body.appendChild(panel);
+      panel.style.display = "flex";
+    };
     const GROUPS = [
       {
         title: "收藏页",
@@ -2612,6 +2648,7 @@
     ];
     const open = () => {
       const davConfig = loadSyncConfig();
+      const defaultMode = effectiveSyncMode(davConfig);
       let panel = document.getElementById("uaa-settings");
       if (!panel) {
         panel = document.createElement("div");
@@ -2629,24 +2666,34 @@
             "</details>"
           ).join("") +
           '<details class="uaa-settings__group"><summary>同步（Upstash REST / 坚果云 WebDAV）</summary>' +
+          '<label class="uaa-settings__field"><span>上传通道</span><select data-uaa-dav="mode">' +
+          '<option value="upstash"' + (defaultMode === "upstash" ? " selected" : "") + '>Upstash REST（推荐，GET+POST 直连）</option>' +
+          '<option value="direct"' + (defaultMode === "direct" ? " selected" : "") + '>直连 WebDAV（PUT，桌面端）</option>' +
+          '<option value="relay"' + (defaultMode === "relay" ? " selected" : "") + '>POST 中转（亚瑟等手机管理器）</option>' +
+          '</select></label>' +
+          /* 表单按通道分组，切换时只显示当前通道需要的项；隐藏项仍会被保存，切回来配置不丢。 */
+          '<div class="uaa-settings__channel" data-uaa-channel="upstash">' +
+          '<label class="uaa-settings__field"><span>Upstash REST URL（如 https://us1-xxx.upstash.io）</span><input type="text" data-uaa-dav="upstashUrl" placeholder="https://…upstash.io" value="' + String(davConfig.upstashUrl || "").replace(/"/g, "&quot;") + '"></label>' +
+          '<label class="uaa-settings__field"><span>Upstash Token（控制台 REST 页复制，不是登录密码）</span><input type="password" data-uaa-dav="upstashToken" value="' + String(davConfig.upstashToken || "").replace(/"/g, "&quot;") + '"></label>' +
+          '<label class="uaa-settings__field"><span>Upstash 键名（可选，默认 uaa-read-progress；两台设备须一致）</span><input type="text" data-uaa-dav="upstashKey" placeholder="uaa-read-progress" value="' + String(davConfig.upstashKey || "").replace(/"/g, "&quot;") + '"></label>' +
+          '<div class="uaa-settings__note">只用 GET/POST，无需坚果云账号、应用密码与中转服务；每人用自己的免费额度，两台设备填同一 URL + Token + 键名即可。</div>' +
+          '</div>' +
+          '<div class="uaa-settings__channel" data-uaa-channel="direct relay">' +
           '<label class="uaa-settings__field"><span>WebDAV 文件地址</span><input type="text" data-uaa-dav="url" value="' + (davConfig.url || "https://dav.jianguoyun.com/dav/uaa/uaa-read-progress.json") + '"></label>' +
           '<label class="uaa-settings__field"><span>账号（坚果云邮箱）</span><input type="text" data-uaa-dav="user" value="' + (davConfig.user || "") + '"></label>' +
           '<label class="uaa-settings__field"><span>应用密码（在坚果云安全选项中生成，不是登录密码）</span><input type="password" data-uaa-dav="pass" value="' + (davConfig.pass || "") + '"></label>' +
-          '<label class="uaa-settings__field"><span>上传通道</span><select data-uaa-dav="mode">' +
-          '<option value="upstash"' + (davConfig.mode === "upstash" ? " selected" : "") + '>Upstash REST（推荐，GET+POST 直连）</option>' +
-          '<option value="direct"' + (davConfig.mode !== "relay" && davConfig.mode !== "upstash" ? " selected" : "") + '>直连 WebDAV（PUT，桌面端）</option>' +
-          '<option value="relay"' + (davConfig.mode === "relay" ? " selected" : "") + '>POST 中转（亚瑟等手机管理器）</option>' +
-          '</select></label>' +
-          '<label class="uaa-settings__field"><span>Upstash REST URL（Upstash 通道必填，如 https://us1-xxx.upstash.io）</span><input type="text" data-uaa-dav="upstashUrl" placeholder="https://…upstash.io" value="' + String(davConfig.upstashUrl || "").replace(/"/g, "&quot;") + '"></label>' +
-          '<label class="uaa-settings__field"><span>Upstash Token（控制台 REST 页复制，不是登录密码）</span><input type="password" data-uaa-dav="upstashToken" value="' + String(davConfig.upstashToken || "").replace(/"/g, "&quot;") + '"></label>' +
-          '<label class="uaa-settings__field"><span>Upstash 键名（可选，默认 uaa-read-progress；两台设备须一致）</span><input type="text" data-uaa-dav="upstashKey" placeholder="uaa-read-progress" value="' + String(davConfig.upstashKey || "").replace(/"/g, "&quot;") + '"></label>' +
-          '<div class="uaa-settings__note">Upstash 通道只用 GET/POST，无需坚果云账号、应用密码与中转服务；每人用自己的免费额度，两台设备填同一 URL + Token + 键名即可。直连 / POST 中转通道仍需填上面的 WebDAV 三项。</div>' +
-          '<label class="uaa-settings__field"><span>中转地址（POST 通道时必填）</span><input type="text" data-uaa-dav="relayUrl" placeholder="https://…/sync?sharecode=…" value="' + String(davConfig.relayUrl || "").replace(/"/g, "&quot;") + '"></label>' +
+          '<div class="uaa-settings__note">直连 / POST 中转通道都需要以上坚果云三项；应用密码不是登录密码。</div>' +
+          '</div>' +
+          '<div class="uaa-settings__channel" data-uaa-channel="relay">' +
+          '<label class="uaa-settings__field"><span>中转地址（按中转服务提供的完整地址填写）</span><input type="text" data-uaa-dav="relayUrl" placeholder="https://…/sync?sharecode=…" value="' + String(davConfig.relayUrl || "").replace(/"/g, "&quot;") + '"></label>' +
           '<label class="uaa-settings__field"><span>中转密钥（可选）</span><input type="text" data-uaa-dav="relayToken" value="' + String(davConfig.relayToken || "").replace(/"/g, "&quot;") + '"></label>' +
+          '</div>' +
           '<label class="uaa-settings__row"><input type="checkbox" data-uaa-dav="enabled"' + (davConfig.enabled !== false ? " checked" : "") + '><span>自动同步（记录后合并上传；收藏页打开时拉取并由较新的一方回写）</span></label>' +
           '<div class="uaa-sync-state" data-uaa-sync-state></div>' +
           '<div class="uaa-settings__foot"><button type="button" data-uaa-sync>立即同步</button></div>' +
           '<div class="uaa-settings__foot"><button type="button" data-uaa-diag>同步诊断</button></div>' +
+          /* 独立的操作提示区：放在通道分组之外，任何通道下都可见，不会被分组隐藏。 */
+          '<div class="uaa-settings__note" data-uaa-note></div>' +
           "</details>" +
           '<div class="uaa-settings__foot">' +
           '<button type="button" data-uaa-save>保存并刷新</button>' +
@@ -2657,8 +2704,23 @@
         document.body.appendChild(panel);
         const layoutSelect = panel.querySelector("[data-uaa-layout]");
         if (layoutSelect) layoutSelect.value = uaaConfig.favLayout;
-        panel.querySelector("[data-uaa-close]").addEventListener("click", () => { panel.style.display = "none"; });
-        panel.querySelector(".uaa-settings__mask").addEventListener("click", () => { panel.style.display = "none"; });
+        /* 面板在最顶层，但站点常在 document/window 上挂全局监听（自定义滚动、点击关菜单、
+           下拉刷新等）。冒泡到面板就截断，面板内部交互不受影响，后面的网页收不到事件。 */
+        ["click", "mousedown", "mouseup", "pointerdown", "pointerup", "touchstart", "touchend", "wheel", "touchmove"]
+          .forEach((type) => panel.addEventListener(type, (event) => event.stopPropagation(), { passive: true }));
+        /* 上传通道切换：只显示当前通道的表单分组。隐藏项仍在 DOM 里，保存时一并写入，
+           所以来回切通道不会丢掉另一条通道的凭据。 */
+        const modeSelect = panel.querySelector('[data-uaa-dav="mode"]');
+        const applyChannel = () => {
+          const mode = modeSelect.value;
+          panel.querySelectorAll("[data-uaa-channel]").forEach((group) => {
+            group.hidden = !channelVisible(mode, group.getAttribute("data-uaa-channel"));
+          });
+        };
+        modeSelect.addEventListener("change", applyChannel);
+        applyChannel();
+        panel.querySelector("[data-uaa-close]").addEventListener("click", () => { hidePanel(panel); });
+        panel.querySelector(".uaa-settings__mask").addEventListener("click", () => { hidePanel(panel); });
         panel.querySelector("[data-uaa-save]").addEventListener("click", () => {
           const patch = {};
           panel.querySelectorAll("[data-uaa-field]").forEach((input) => {
@@ -2773,7 +2835,7 @@
         });
         panel.querySelector("[data-uaa-clear]").addEventListener("click", () => {
           saveProgress({});
-          panel.querySelector(".uaa-settings__note").textContent = "本地阅读记录已清除。";
+          panel.querySelector("[data-uaa-note]").textContent = "本地阅读记录已清除。";
         });
         panel.querySelector("[data-uaa-export]").addEventListener("click", () => {
           const data = { exportedAt: new Date().toISOString(), progress: loadProgress() };
@@ -2786,7 +2848,7 @@
           link.click();
           link.remove();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
-          panel.querySelector(".uaa-settings__note").textContent = "已导出，保存到 OneDrive 文件夹后可在其他设备导入。";
+          panel.querySelector("[data-uaa-note]").textContent = "已导出，保存到 OneDrive 文件夹后可在其他设备导入。";
         });
         const fileInput = panel.querySelector("[data-uaa-file]");
         panel.querySelector("[data-uaa-import]").addEventListener("click", () => fileInput.click());
@@ -2801,9 +2863,9 @@
               const current = loadProgress();
               mergeProgress(current, progress);
               saveProgress(current);
-              panel.querySelector(".uaa-settings__note").textContent = "已导入并合并，共 " + Object.keys(current).length + " 本书的记录。";
+              panel.querySelector("[data-uaa-note]").textContent = "已导入并合并，共 " + Object.keys(current).length + " 本书的记录。";
             } catch (error) {
-              panel.querySelector(".uaa-settings__note").textContent = "导入失败：文件不是有效的 JSON。";
+              panel.querySelector("[data-uaa-note]").textContent = "导入失败：文件不是有效的 JSON。";
             }
           };
           reader.readAsText(file);
@@ -2819,7 +2881,7 @@
             dav[key] = input.type === "checkbox" ? input.checked : input.value.trim();
           });
           saveSyncConfig(dav);
-          const note = panel.querySelector(".uaa-settings__note");
+          const note = panel.querySelector("[data-uaa-note]");
           note.textContent = "正在同步…";
           syncProgress("both").then(() => {
             note.textContent = "同步完成，共 " + Object.keys(loadProgress()).length + " 本书的记录。";
@@ -2834,7 +2896,7 @@
           });
         });
       }
-      panel.style.display = "flex";
+      showPanel(panel);
     };
     if (typeof GM_registerMenuCommand === "function") {
       try { GM_registerMenuCommand("UAA 设置", open); } catch (error) {}

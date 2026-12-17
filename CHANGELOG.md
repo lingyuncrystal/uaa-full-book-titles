@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.3-dev.6 - 2026-12-17
+
+设置面板交互修复：按上传通道隐藏无关表单、默认 Upstash，并解决面板层级与事件穿透。**同步写逻辑一行未动。**
+
+- **通道表单分组**：同步分组改为先选「上传通道」，再按 `data-uaa-channel` 显示对应表单——`upstash`（REST URL / Token / 键名）、`direct relay`（WebDAV 三项）、`relay`（中转地址 / 密钥）。切换时由 `applyChannel()` 切换 `hidden`，隐藏项仍在 DOM 中并参与保存，来回切通道不丢凭据。
+- **默认通道**：新增 `effectiveSyncMode(cfg)` 供运行侧与面板共用。全新配置默认 `upstash`；填过坚果云三项但未显式选通道的老配置仍按 `direct` 走（向后兼容）；`syncConfigured` / `upstashConfigured` / `relayConfigured` 统一改用它。另抽 `channelVisible(mode, channels)` 纯函数便于单测。
+- **面板置顶**：`z-index` 由 `99999` 提到 `2147483647`（32 位有符号上限），每次打开用 `appendChild` 把面板挪回 `body` 末尾，避免站点后插入的同级浮层盖住面板。
+- **滚动与事件穿透**：面板与遮罩加 `overscroll-behavior: contain`、遮罩加 `touch-action: none`，打开时锁 `body` 滚动、关闭时恢复；对 `click` / `pointer*` / `touch*` / `wheel` / `touchmove` 在面板冒泡层 `stopPropagation`，挡住站点挂在 `document`/`window` 的全局监听，面板内部交互不受影响。
+- **连带修复**：原来 5 处 `querySelector(".uaa-settings__note")` 把临时提示写进同步分组的第一条说明，而该说明现在位于会被隐藏的 Upstash 分组内。改为独立的 `[data-uaa-note]` 提示区，放在通道分组之外，任何通道下都可见。
+- 测试：`check.mjs` 增加层级/隔离/分组静态断言，并按位置校验 8 个通道字段确实落在对应分组、`mode` 与 `enabled` 留在组外；`sync-logic.mjs` 增加 2 组用例覆盖默认通道向后兼容与分组显隐规则。`npm test` 全通过。
+
 ## 1.4.3-dev.5 - 2026-12-17
 
 新增 **Upstash REST 直连通道**（BYOC）：用户填自己的 Upstash REST URL + Token 即可跨端同步，只用 GET/POST，不再需要坚果云账号、应用密码、WebDAV 地址或中转服务。真机验证已确认亚瑟不检查 `@connect` 白名单且放行 `*.upstash.io` 通配符，故头部加 `@connect *.upstash.io` 可两端通吃（Tampermonkey 严格执行但支持 `*.domain.tld`）。

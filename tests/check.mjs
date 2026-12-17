@@ -371,4 +371,57 @@ assert.match(source, /chapter\.chapterCount \|\| chapter\.total/, "comic chapter
 assert.match(source, /document\.addEventListener\("ended", \(event\) =>/, "media events must be captured at document level so a replaced audio element still counts");
 assert.match(source, /if \(!detail \|\| !detail\.resourceId\)/, "the audio listener must attach before the player element exists");
 
+/* 设置面板层级与通道表单分组：z-index 上限、事件隔离、滚动链、按通道隐藏。 */
+assert.match(
+  source,
+  /#uaa-settings\s*\{[^}]*z-index:\s*2147483647 !important;/s,
+  "the settings overlay must use the maximum z-index so site overlays cannot sit above it",
+);
+assert.doesNotMatch(source, /z-index:\s*99999 !important/, "the old 99999 overlay level must be gone");
+assert.match(source, /#uaa-settings \[hidden\]\s*\{\s*display:\s*none !important;/s, "channel groups need an !important hidden rule");
+assert.match(source, /overscroll-behavior:\s*contain !important;/, "panel scrolling must not chain to the page behind it");
+assert.match(source, /touch-action:\s*none !important;/, "the mask must not trigger pull-to-refresh");
+assert.match(source, /event\.stopPropagation\(\), \{ passive: true \}\)/, "panel events must be isolated from global page listeners");
+assert.match(source, /const showPanel = \(panel\) =>/, "opening the panel must lock body scroll");
+assert.match(source, /const applyChannel = \(\) =>/, "switching the upload channel must re-render the form groups");
+for (const group of ["upstash", "direct relay", "relay"]) {
+  assert.ok(source.includes('data-uaa-channel="' + group + '"'), `missing channel group: ${group}`);
+}
+assert.match(source, /data-uaa-note/, "transient messages need a note element outside the channel groups");
+assert.doesNotMatch(
+  source,
+  /panel\.querySelector\("\.uaa-settings__note"\)/,
+  "transient messages must not target a note that can be hidden with a channel group",
+);
+assert.match(source, /const effectiveSyncMode = \(/, "the default channel must be shared by the panel and the sync logic");
+assert.match(source, /const channelVisible = \(/, "channel group visibility must be a pure, testable function");
+
+/* 每个通道专属字段必须真的落在对应分组内，否则切换通道时隐藏不掉。 */
+const panelStart = source.indexOf("'<details class=\"uaa-settings__group\"><summary>同步");
+const panelEnd = source.indexOf("\"</details>\" +", panelStart);
+assert.ok(panelStart > 0 && panelEnd > panelStart, "cannot locate the sync group markup");
+const panelMarkup = source.slice(panelStart, panelEnd);
+const groupOpens = [...panelMarkup.matchAll(/data-uaa-channel="([^"]+)"\s*>/g)].map((m) => ({ ch: m[1], i: m.index }));
+const groupCloses = [...panelMarkup.matchAll(/'\s*<\/div>'\s*\+/g)].map((m) => m.index);
+const ownerOf = (index) => {
+  const group = groupOpens.filter((o) => o.i < index).pop();
+  if (!group) return null;
+  return index < groupCloses.find((c) => c > group.i) ? group.ch : null;
+};
+for (const [field, expected] of [
+  ["upstashUrl", "upstash"], ["upstashToken", "upstash"], ["upstashKey", "upstash"],
+  ["url", "direct relay"], ["user", "direct relay"], ["pass", "direct relay"],
+  ["relayUrl", "relay"], ["relayToken", "relay"],
+]) {
+  const match = new RegExp('data-uaa-dav="' + field + '"').exec(panelMarkup);
+  assert.ok(match, `missing sync field: ${field}`);
+  assert.equal(ownerOf(match.index), expected, `${field} must live in the ${expected} channel group`);
+}
+/* 通道选择器与自动同步开关要始终可见，不能被分组挡住。 */
+for (const field of ["mode", "enabled"]) {
+  const match = new RegExp('data-uaa-dav="' + field + '"').exec(panelMarkup);
+  assert.ok(match, `missing sync field: ${field}`);
+  assert.equal(ownerOf(match.index), null, `${field} must stay outside the channel groups`);
+}
+
 console.log("userscript metadata and adaptive-title CSS checks passed");

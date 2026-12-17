@@ -107,7 +107,7 @@ const buildHarness = (options = {}) => {
   const body = source.slice(start, end);
   const factory = new Function(
     "GM_getValue", "GM_setValue", "GM_xmlhttpRequest", "document", "window", "btoa", "setTimeout", "clearTimeout",
-    body + "\nreturn { loadProgress, saveProgress, mergeProgress, normalizeEntry, syncProgress, scheduleSync, flushOnLeave, loadSyncState, saveSyncConfig, progressSignature, pushMerged, networkErrorMessage, probePut, channelVerdict, probeVariants, variantVerdict, PROBE_VARIANTS, relayConfigured, relayRequest, upstashConfigured, upstashRequest, simpleHash, syncConfigured };",
+    body + "\nreturn { loadProgress, saveProgress, mergeProgress, normalizeEntry, syncProgress, scheduleSync, flushOnLeave, loadSyncState, saveSyncConfig, progressSignature, pushMerged, networkErrorMessage, probePut, channelVerdict, probeVariants, variantVerdict, PROBE_VARIANTS, relayConfigured, relayRequest, upstashConfigured, upstashRequest, simpleHash, syncConfigured, effectiveSyncMode, channelVisible, SYNC_MODES };",
   );
   const api = factory(
     GM_getValue, GM_setValue, GM_xmlhttpRequest, fakeDocument, fakeWindow,
@@ -453,6 +453,36 @@ const UPSTASH_CFG = { mode: "upstash", upstashUrl: "https://us1-test.upstash.io"
   assert.equal(getUpstash(), cloud);
   assert.equal(api.loadSyncState().ok, false);
   assert.match(api.loadSyncState().error, /Upstash Token 无效/);
+}
+
+const modeApi = buildHarness().api;
+
+/* 24. 默认通道：全新配置 Upstash；填过坚果云三项的老配置保持直连（向后兼容）。 */
+{
+  assert.deepEqual(modeApi.SYNC_MODES, ["upstash", "direct", "relay"]);
+  assert.equal(modeApi.effectiveSyncMode({}), "upstash", "a fresh config must default to Upstash");
+  assert.equal(modeApi.effectiveSyncMode({ mode: "relay", relayUrl: "https://relay.example/sync" }), "relay");
+  assert.equal(modeApi.effectiveSyncMode({ mode: "bogus" }), "upstash");
+  assert.equal(
+    modeApi.effectiveSyncMode({ url: "https://dav.jianguoyun.com/dav/uaa/x.json", user: "u", pass: "p" }),
+    "direct",
+    "legacy WebDAV credentials without an explicit mode must keep working",
+  );
+  assert.equal(
+    modeApi.effectiveSyncMode({ mode: "bogus", url: "u", user: "a", pass: "p" }),
+    "direct",
+  );
+}
+
+/* 25. 面板分组显隐规则：Upstash 看不到 WebDAV/中转表单，relay 同时看到 WebDAV 与中转。 */
+{
+  const groups = ["upstash", "direct relay", "relay"];
+  const visible = (mode) => groups.filter((g) => modeApi.channelVisible(mode, g));
+  assert.deepEqual(visible("upstash"), ["upstash"]);
+  assert.deepEqual(visible("direct"), ["direct relay"]);
+  assert.deepEqual(visible("relay"), ["direct relay", "relay"]);
+  assert.equal(modeApi.channelVisible("upstash", ""), false);
+  assert.equal(modeApi.channelVisible("relay", "direct  relay"), true, "extra whitespace must be tolerated");
 }
 
 console.log("sync logic checks passed");

@@ -50,7 +50,7 @@ GitHub raw 直链（无需登录 SleazyFork）：
 
 ## 同步通道
 
-设置 → 同步 分组的「上传通道」有三档：
+设置 → 同步 分组的「上传通道」有三档。全新配置默认选 **Upstash REST**；切换通道时面板只显示该通道需要的表单，其他通道已填过的凭据会保留，切回来不丢。已在旧版填过坚果云三项的配置仍按「直连 WebDAV」生效，不会被强制改通道。
 
 - **Upstash REST（推荐）**：填 REST URL、Token、键名（可选，默认 `uaa-read-progress`）。只用 GET/POST，适配仅实现 GET/POST 的手机脚本管理器（如 iOS 亚瑟）；无需坚果云与中转服务。
 - **直连 WebDAV（PUT，桌面端）**：坚果云邮箱 + 应用密码 + WebDAV 文件地址。
