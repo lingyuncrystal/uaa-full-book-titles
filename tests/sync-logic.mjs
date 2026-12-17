@@ -20,6 +20,8 @@ const buildHarness = (options = {}) => {
   const store = new Map(Object.entries(options.store || {}));
   const requests = [];
   let server = options.server || null; // { body, etag }
+  let upstashValue = options.upstashValue === undefined ? null : options.upstashValue; // 云端 KV 中的 JSON 原文
+  let upstashGets = 0;
 
   const GM_getValue = (key, fallback) => (store.has(key) ? store.get(key) : fallback);
   const GM_setValue = (key, value) => { store.set(key, value); };
@@ -42,6 +44,25 @@ const buildHarness = (options = {}) => {
       const upstream = queue && queue.length ? queue.shift() : (options.relayStatus || 201);
       const body = JSON.stringify({ ok: upstream >= 200 && upstream < 300, status: upstream, etag: "e-relay" });
       setTimeout(() => config.onload({ status: 200, responseText: body, responseHeaders: "" }), 0);
+      return;
+    }
+    /* 模拟 Upstash Redis REST：GET /get/{key} -> {"result": 原文}，POST /set/{key} -> {"result":"OK"}。 */
+    if (config.url.includes(".upstash.io/")) {
+      if (options.upstashStatus) {
+        setTimeout(() => config.onload({ status: options.upstashStatus, responseText: "", responseHeaders: "" }), 0);
+        return;
+      }
+      if (config.url.includes("/set/")) {
+        upstashValue = config.data;
+        setTimeout(() => config.onload({ status: 200, responseText: '{"result":"OK"}', responseHeaders: "" }), 0);
+      } else {
+        upstashGets += 1;
+        if (options.upstashInject && options.upstashInject.atGet === upstashGets) {
+          upstashValue = options.upstashInject.value;
+        }
+        const body = JSON.stringify({ result: upstashValue });
+        setTimeout(() => config.onload({ status: 200, responseText: body, responseHeaders: "" }), 0);
+      }
       return;
     }
     const method = config.method;
@@ -86,14 +107,14 @@ const buildHarness = (options = {}) => {
   const body = source.slice(start, end);
   const factory = new Function(
     "GM_getValue", "GM_setValue", "GM_xmlhttpRequest", "document", "window", "btoa", "setTimeout", "clearTimeout",
-    body + "\nreturn { loadProgress, saveProgress, mergeProgress, normalizeEntry, syncProgress, scheduleSync, flushOnLeave, loadSyncState, saveSyncConfig, progressSignature, pushMerged, networkErrorMessage, probePut, channelVerdict, probeVariants, variantVerdict, PROBE_VARIANTS, relayConfigured, relayRequest };",
+    body + "\nreturn { loadProgress, saveProgress, mergeProgress, normalizeEntry, syncProgress, scheduleSync, flushOnLeave, loadSyncState, saveSyncConfig, progressSignature, pushMerged, networkErrorMessage, probePut, channelVerdict, probeVariants, variantVerdict, PROBE_VARIANTS, relayConfigured, relayRequest, upstashConfigured, upstashRequest, simpleHash, syncConfigured };",
   );
   const api = factory(
     GM_getValue, GM_setValue, GM_xmlhttpRequest, fakeDocument, fakeWindow,
     (s) => Buffer.from(s, "binary").toString("base64"),
     setTimeout, clearTimeout,
   );
-  return { api, store, requests, listeners, getServer: () => server };
+  return { api, store, requests, listeners, getServer: () => server, getUpstash: () => upstashValue };
 };
 
 const ENTRY = (over) => Object.assign({ no: 0, max: 0, total: 252, sort: 0, title: "", ts: 1000 }, over);
@@ -357,6 +378,81 @@ const ENTRY = (over) => Object.assign({ no: 0, max: 0, total: 252, sort: 0, titl
   assert.equal(results[3].key, "POST 中转");
   assert.equal(results[3].ok, true);
   assert.match(api.variantVerdict(results), /POST 中转通道可用/);
+}
+
+/* 20. upstash 模式完整链路：只发 GET /get/ 与 POST /set/，不发 PUT / MKCOL，本地与云端合并。 */
+const UPSTASH_CFG = { mode: "upstash", upstashUrl: "https://us1-test.upstash.io", upstashToken: "tok" };
+{
+  const cloud = JSON.stringify({ exportedAt: "2026-01-01T00:00:00.000Z", progress: { a: ENTRY({ no: 5, max: 5 }) } });
+  const { api, requests, getUpstash } = buildHarness({
+    upstashValue: cloud,
+    store: { "uaa-webdav": Object.assign({}, UPSTASH_CFG), "uaa-read-progress": { b: ENTRY({ no: 2, max: 2 }) } },
+  });
+  assert.equal(api.upstashConfigured(), true);
+  assert.equal(api.syncConfigured(), true, "upstash mode must not require WebDAV url/user/pass");
+  await api.syncProgress("both");
+  assert.equal(requests.filter((r) => r.method === "PUT" || r.method === "MKCOL").length, 0);
+  const gets = requests.filter((r) => r.method === "GET" && r.url.includes("/get/uaa-read-progress"));
+  const sets = requests.filter((r) => r.method === "POST" && r.url.includes("/set/uaa-read-progress"));
+  assert.ok(gets.length >= 1);
+  assert.equal(gets[0].headers.Authorization, "Bearer tok", "token must go in the Bearer header, not the URL");
+  assert.equal(sets.length, 1);
+  const written = JSON.parse(sets[0].data);
+  assert.ok(written.exportedAt);
+  assert.ok(written.progress.b);
+  const finalCloud = JSON.parse(getUpstash());
+  assert.ok(finalCloud.progress.a && finalCloud.progress.b, "cloud must contain both devices' books");
+  assert.ok(api.loadProgress().a, "local must pull the remote book");
+  assert.equal(api.loadSyncState().ok, true);
+}
+
+/* 21. upstash 无 ETag：原文哈希乐观锁触发 412，重拉合并后只写一次。 */
+{
+  const cloud = JSON.stringify({ exportedAt: "2026-01-01T00:00:00.000Z", progress: { a: ENTRY({ no: 5, max: 5 }) } });
+  const injected = JSON.stringify({ exportedAt: "2026-01-02T00:00:00.000Z", progress: { c: ENTRY({ no: 9, max: 9 }) } });
+  const { api, requests, getUpstash } = buildHarness({
+    upstashValue: cloud,
+    upstashInject: { atGet: 2, value: injected },
+    store: { "uaa-webdav": Object.assign({}, UPSTASH_CFG), "uaa-read-progress": { b: ENTRY({ no: 2, max: 2 }) } },
+  });
+  await api.syncProgress("push");
+  const sets = requests.filter((r) => r.method === "POST" && r.url.includes("/set/"));
+  assert.equal(sets.length, 1, "the stale write must be rejected once and retried after re-merge");
+  assert.equal(requests.filter((r) => r.method === "GET" && r.url.includes("/get/")).length, 4);
+  const finalCloud = JSON.parse(getUpstash());
+  assert.ok(finalCloud.progress.c, "the other device's new book must survive the merge");
+  assert.ok(finalCloud.progress.b);
+  assert.equal(api.loadSyncState().ok, true);
+}
+
+/* 22. upstash 诊断：只两项、写回原文不改云端、结论指向 Upstash 通道。 */
+{
+  const raw = JSON.stringify({ exportedAt: "2026-01-01T00:00:00.000Z", progress: { a: ENTRY({ no: 3, max: 3 }) } });
+  const { api, getUpstash } = buildHarness({
+    upstashValue: raw,
+    store: { "uaa-webdav": Object.assign({}, UPSTASH_CFG) },
+  });
+  const results = await api.probeVariants(raw);
+  assert.equal(results.length, 2, "upstash mode must skip the WebDAV PUT gradient");
+  assert.equal(results[0].key, "Upstash GET 读取");
+  assert.equal(results[1].key, "Upstash POST 写入");
+  assert.ok(results.every((r) => r.ok));
+  assert.equal(getUpstash(), raw, "the probe writes back the exact cloud text");
+  assert.match(api.variantVerdict(results), /Upstash REST 通道可用/);
+}
+
+/* 23. Token 无效（401）：拒绝上传，云端原文保持不变。 */
+{
+  const cloud = JSON.stringify({ progress: { a: ENTRY({ no: 3, max: 3 }) } });
+  const { api, requests, getUpstash } = buildHarness({
+    upstashValue: cloud, upstashStatus: 401,
+    store: { "uaa-webdav": Object.assign({}, UPSTASH_CFG), "uaa-read-progress": { b: ENTRY({ no: 2, max: 2 }) } },
+  });
+  await assert.rejects(() => api.syncProgress("push"), /读取远程记录失败/);
+  assert.equal(requests.filter((r) => r.method === "POST" && r.url.includes("/set/")).length, 0);
+  assert.equal(getUpstash(), cloud);
+  assert.equal(api.loadSyncState().ok, false);
+  assert.match(api.loadSyncState().error, /Upstash Token 无效/);
 }
 
 console.log("sync logic checks passed");

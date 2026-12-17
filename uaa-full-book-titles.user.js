@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UAA 阅读增强（书名完整 + 收藏分类 + 进度同步）
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.4.3-dev.4
+// @version      1.4.3-dev.5
 // @description  （研发版）完整显示 UAA 的小说书名，并让列表、首页与收藏卡片随长标题自动增高；收藏页的小说 / 有声 / 漫画按「阅读中 / 追更 / 已读完」分类并跨页统计；本地阅读进度分「最近阅读点」与「最高已读水位线」两档，支持坚果云 WebDAV 跨端同步与同步诊断；手机端提供行式 / 书架 / 三列三种收藏布局。
 // @author       Alan
 // @license      MIT
@@ -19,6 +19,7 @@
 // @grant        GM_xmlhttpRequest
 // @connect      dav.jianguoyun.com
 // @connect      uaa-webdav-relay.app.workbuddy.host
+// @connect      *.upstash.io
 // @noframes
 // ==/UserScript==
 
@@ -1133,7 +1134,21 @@
   };
   const syncConfigured = () => {
     const cfg = loadSyncConfig();
-    return !!(cfg.url && cfg.user && cfg.pass && cfg.enabled !== false);
+    if (cfg.enabled === false) return false;
+    /* Upstash REST 通道只用 GET/POST 直连，不需要坚果云账号与 WebDAV 地址。 */
+    if (cfg.mode === "upstash") return !!(cfg.upstashUrl && cfg.upstashToken);
+    return !!(cfg.url && cfg.user && cfg.pass);
+  };
+  const upstashConfigured = () => {
+    const cfg = loadSyncConfig();
+    return cfg.mode === "upstash" && !!cfg.upstashUrl && !!cfg.upstashToken;
+  };
+  /* Upstash 没有 ETag：用云端原文的短哈希做应用层乐观锁，让 412 冲突重试链路原样复用。 */
+  const simpleHash = (text) => {
+    let h = 5381;
+    const s = String(text || "");
+    for (let i = 0; i < s.length; i += 1) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+    return "h" + h.toString(36);
   };
   /* 同步结果必须落盘：失败静默就会变成「另一台永远少一章」而没人知道原因。 */
   const loadSyncState = () => {
@@ -1219,11 +1234,11 @@
     (timedOut ? "请求超时" : "网络错误") + "（" + method + "）→ " + url +
     "：GM_xmlhttpRequest " + (timedOut ? "在超时前未收到响应" : "在网络层失败，未收到 HTTP 响应") +
     requestErrorDetail(detail) +
-    "。请确认脚本管理器已允许访问 dav.jianguoyun.com（@connect 授权），以及手机网络能访问该域名。";
+    "。请确认手机网络能访问该域名，且脚本管理器已允许跨域请求（@connect 授权）。";
   /* 通道检测结论（纯函数，便于单测）：GET 与 PUT 分开判定，
      避免把「脚本管理器不支持 PUT」误判成跨域授权或账号密码问题。 */
   const channelVerdict = (getOk, putOk, relayOk) => {
-    if (!getOk) return "GET 就不通：问题在跨域授权 / 账号密码 / 手机网络，与 PUT 无关；先确认脚本管理器已允许访问 dav.jianguoyun.com。";
+    if (!getOk) return "GET 就不通：问题在跨域授权 / Token 或账号密码 / 手机网络，与 PUT 无关；先确认脚本管理器已允许访问对应域名。";
     if (!putOk) return relayOk
       ? "GET 通、PUT 不通：该脚本管理器的 GM_xhr 未实现带 body 的 PUT；但 POST 中转通道已可用，上传改走中转即可。"
       : "GET 通、PUT 不通：该脚本管理器的 GM_xhr 对带 body 的 PUT（或自定义 If-Match 头）支持不全，这是「网络错误（PUT）」的根因方向。";
@@ -1270,6 +1285,46 @@
         } else {
           reject(new Error(networkErrorMessage(method, target, detail, false)));
         }
+      }),
+    });
+  });
+  /* Upstash Redis REST：读 GET /get/{key}、写 POST /set/{key}（body 即 value），
+     只用亚瑟已实现的 GET/POST，无需坚果云、无需中转服务。Token 走 Bearer 头，不进 URL。 */
+  const upstashRequest = (command, payload, timeoutMs) => new Promise((resolve, reject) => {
+    const cfg = loadSyncConfig();
+    const base = String(cfg.upstashUrl || "").replace(/\/+$/, "");
+    if (!base || !cfg.upstashToken) return reject(new Error("Upstash 未配置"));
+    const key = encodeURIComponent(cfg.upstashKey || "uaa-read-progress");
+    const target = base + "/" + command + "/" + key;
+    const method = payload != null ? "POST" : "GET";
+    const headers = { Authorization: "Bearer " + cfg.upstashToken };
+    if (payload != null) headers["Content-Type"] = "application/json";
+    const limit = timeoutMs || 15000;
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error(networkErrorMessage(method, target, null, true)));
+    }, limit);
+    const finish = (fn) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fn();
+    };
+    GM_xmlhttpRequest({
+      method,
+      url: target,
+      headers,
+      data: payload != null ? payload : undefined,
+      timeout: limit,
+      onload: (res) => finish(() => resolve({ status: res.status, responseText: String(res.responseText || "") })),
+      ontimeout: (detail) => finish(() => reject(new Error(networkErrorMessage(method, target, detail, true)))),
+      onerror: (detail) => finish(() => {
+        /* 亚瑟把非 2xx 也走 onerror，但会带完整的 XHR 响应对象（status/responseHeaders）。 */
+        const status = detail && Number(detail.status) ? Number(detail.status) : 0;
+        if (status) resolve({ status, responseText: String((detail && detail.responseText) || "") });
+        else reject(new Error(networkErrorMessage(method, target, detail, false)));
       }),
     });
   });
@@ -1322,6 +1377,27 @@
      读取失败返回 null，调用方据此拒绝上传，避免用空表覆盖云端。 */
   const pullRemote = async () => {
     try {
+      if (upstashConfigured()) {
+        const res = await upstashRequest("get");
+        if (res.status === 401 || res.status === 403) {
+          recordSyncFailure(new Error("Upstash Token 无效或已过期（HTTP " + res.status + "）"));
+          return null;
+        }
+        if (res.status !== 200) {
+          recordSyncFailure(new Error("读取 Upstash 记录失败（HTTP " + res.status + "）"));
+          return null;
+        }
+        const out = JSON.parse(res.responseText || "{}");
+        const raw = typeof out.result === "string" ? out.result : "";
+        let parsed = {};
+        try { parsed = raw ? JSON.parse(raw) : {}; } catch (error) { parsed = {}; }
+        return {
+          map: parsed.progress || parsed || {},
+          etag: raw ? simpleHash(raw) : "",
+          exportedAt: parsed.exportedAt || "",
+          raw,
+        };
+      }
       const res = await webdavRequest("GET");
       if (res.status === 404) return { map: {}, etag: "", exportedAt: "", raw: "" };
       if (res.status === 401) { recordSyncFailure(new Error("账号或应用密码错误（401）")); return null; }
@@ -1338,8 +1414,8 @@
   let dirReady = false;
   const ensureParentDir = async () => {
     if (dirReady) return;
-    /* 中转模式下目录由服务端 PUT 时自动处理，别再发管理器不支持的 MKCOL。 */
-    if (relayConfigured()) { dirReady = true; return; }
+    /* 中转模式由服务端 PUT 时处理目录，Upstash 是 KV 无目录概念；都不该发管理器不支持的 MKCOL。 */
+    if (relayConfigured() || upstashConfigured()) { dirReady = true; return; }
     const cfg = loadSyncConfig();
     if (!cfg.url) return;
     let url;
@@ -1358,6 +1434,21 @@
   };
   const putRemote = async (etag) => {
     const payload = JSON.stringify({ exportedAt: new Date().toISOString(), progress: loadProgress() }, null, 2);
+    if (upstashConfigured()) {
+      /* 没有 ETag 就用原文哈希做乐观锁：写前 GET 比对，不一致回 412 交给 pushMerged 重拉合并。 */
+      if (etag) {
+        const current = await upstashRequest("get");
+        if (current.status === 200) {
+          const out = JSON.parse(current.responseText || "{}");
+          const raw = typeof out.result === "string" ? out.result : "";
+          if (simpleHash(raw) !== etag) return { ok: false, status: 412 };
+        }
+      }
+      const res = await upstashRequest("set", payload);
+      if (res.status >= 200 && res.status < 300) return { ok: true, etag: simpleHash(payload) };
+      if (res.status === 401 || res.status === 403) throw new Error("Upstash Token 无效或已过期（HTTP " + res.status + "）");
+      return { ok: false, status: res.status };
+    }
     if (relayConfigured()) {
       const out = await relayRequest(payload, etag);
       if (out.status >= 200 && out.status < 300) return { ok: true, etag: out.etag };
@@ -1393,6 +1484,23 @@
   const probeVariants = async (rawText) => {
     const payload = rawText || "{}";
     const results = [];
+    /* Upstash 通道无需测 WebDAV 的 PUT 梯度：只测一次 GET + 一次「写回云端原文」的 POST，文件内容不变。
+       云端尚无记录时会写入 {} 占位，属无害初始化。 */
+    if (upstashConfigured()) {
+      try {
+        const read = await upstashRequest("get");
+        results.push({ key: "Upstash GET 读取", ok: read.status > 0 && read.status < 500, status: read.status });
+      } catch (error) {
+        results.push({ key: "Upstash GET 读取", ok: false, error: (error && error.message) || String(error || "未知错误") });
+      }
+      try {
+        const write = await upstashRequest("set", payload);
+        results.push({ key: "Upstash POST 写入", ok: write.status >= 200 && write.status < 300, status: write.status });
+      } catch (error) {
+        results.push({ key: "Upstash POST 写入", ok: false, error: (error && error.message) || String(error || "未知错误") });
+      }
+      return results;
+    }
     for (const variant of PROBE_VARIANTS) {
       try {
         const res = await webdavRequest(variant.method, payload, null, 8000, variant.extra);
@@ -1419,6 +1527,12 @@
     const ifMatchPut = byKey("PUT + If-Match");
     const postOverride = byKey("POST + X-HTTP-Method-Override: PUT");
     const relay = byKey("POST 中转");
+    const upstashWrite = byKey("Upstash POST 写入");
+    const upstashRead = byKey("Upstash GET 读取");
+    if (upstashWrite && upstashWrite.ok) {
+      return "Upstash REST 通道可用（GET " + (upstashRead ? upstashRead.status : "?") + " / POST " + upstashWrite.status +
+        "）：把「上传通道」设为 Upstash REST 即可，读 GET 写 POST，无需坚果云账号与中转服务。";
+    }
     if (relay && relay.ok) {
       return "POST 中转通道可用（上游 HTTP " + relay.status + "）：把「上传通道」设为 POST 中转即可，服务端代发 PUT 到坚果云。";
     }
@@ -2514,14 +2628,19 @@
             (group.extra || "") +
             "</details>"
           ).join("") +
-          '<details class="uaa-settings__group"><summary>同步（坚果云 WebDAV）</summary>' +
+          '<details class="uaa-settings__group"><summary>同步（Upstash REST / 坚果云 WebDAV）</summary>' +
           '<label class="uaa-settings__field"><span>WebDAV 文件地址</span><input type="text" data-uaa-dav="url" value="' + (davConfig.url || "https://dav.jianguoyun.com/dav/uaa/uaa-read-progress.json") + '"></label>' +
           '<label class="uaa-settings__field"><span>账号（坚果云邮箱）</span><input type="text" data-uaa-dav="user" value="' + (davConfig.user || "") + '"></label>' +
           '<label class="uaa-settings__field"><span>应用密码（在坚果云安全选项中生成，不是登录密码）</span><input type="password" data-uaa-dav="pass" value="' + (davConfig.pass || "") + '"></label>' +
           '<label class="uaa-settings__field"><span>上传通道</span><select data-uaa-dav="mode">' +
-          '<option value="direct"' + (davConfig.mode !== "relay" ? " selected" : "") + '>直连 WebDAV（PUT，桌面端）</option>' +
+          '<option value="upstash"' + (davConfig.mode === "upstash" ? " selected" : "") + '>Upstash REST（推荐，GET+POST 直连）</option>' +
+          '<option value="direct"' + (davConfig.mode !== "relay" && davConfig.mode !== "upstash" ? " selected" : "") + '>直连 WebDAV（PUT，桌面端）</option>' +
           '<option value="relay"' + (davConfig.mode === "relay" ? " selected" : "") + '>POST 中转（亚瑟等手机管理器）</option>' +
           '</select></label>' +
+          '<label class="uaa-settings__field"><span>Upstash REST URL（Upstash 通道必填，如 https://us1-xxx.upstash.io）</span><input type="text" data-uaa-dav="upstashUrl" placeholder="https://…upstash.io" value="' + String(davConfig.upstashUrl || "").replace(/"/g, "&quot;") + '"></label>' +
+          '<label class="uaa-settings__field"><span>Upstash Token（控制台 REST 页复制，不是登录密码）</span><input type="password" data-uaa-dav="upstashToken" value="' + String(davConfig.upstashToken || "").replace(/"/g, "&quot;") + '"></label>' +
+          '<label class="uaa-settings__field"><span>Upstash 键名（可选，默认 uaa-read-progress；两台设备须一致）</span><input type="text" data-uaa-dav="upstashKey" placeholder="uaa-read-progress" value="' + String(davConfig.upstashKey || "").replace(/"/g, "&quot;") + '"></label>' +
+          '<div class="uaa-settings__note">Upstash 通道只用 GET/POST，无需坚果云账号、应用密码与中转服务；每人用自己的免费额度，两台设备填同一 URL + Token + 键名即可。直连 / POST 中转通道仍需填上面的 WebDAV 三项。</div>' +
           '<label class="uaa-settings__field"><span>中转地址（POST 通道时必填）</span><input type="text" data-uaa-dav="relayUrl" placeholder="https://…/sync?sharecode=…" value="' + String(davConfig.relayUrl || "").replace(/"/g, "&quot;") + '"></label>' +
           '<label class="uaa-settings__field"><span>中转密钥（可选）</span><input type="text" data-uaa-dav="relayToken" value="' + String(davConfig.relayToken || "").replace(/"/g, "&quot;") + '"></label>' +
           '<label class="uaa-settings__row"><input type="checkbox" data-uaa-dav="enabled"' + (davConfig.enabled !== false ? " checked" : "") + '><span>自动同步（记录后合并上传；收藏页打开时拉取并由较新的一方回写）</span></label>' +
@@ -2583,26 +2702,41 @@
              而不是跨域授权或账号密码问题；PUT 探测只读，不会改动云端文件。 */
           pullRemote().then(async (remote) => {
             if (!remote) {
-              lines.push("GET ✗ " + (loadSyncState().error || "读取云端失败（请检查地址/账号/应用密码）"));
+              lines.push("GET ✗ " + (loadSyncState().error ||
+                (upstashConfigured() ? "读取 Upstash 记录失败（请检查 REST URL / Token / 手机网络）" : "读取云端失败（请检查地址/账号/应用密码）")));
               lines.push("结论：" + channelVerdict(false, false));
               stateEl2.classList.add("is-error");
               render();
               return;
             }
-            lines.push("GET ✓ HTTP 200" + (remote.etag ? "，ETag " + remote.etag : "") +
+            const isUpstash = upstashConfigured();
+            lines.push("GET ✓ HTTP 200" + (remote.etag && !isUpstash ? "，ETag " + remote.etag : "") +
               "，云端 " + Object.keys(remote.map).length + " 本");
-            lines.push("正在梯度检测写方法（只读探测，不会改动云端文件）…");
+            lines.push(isUpstash ? "正在检测 Upstash REST 通道（只读探测，云端文件不变）…" : "正在梯度检测写方法（只读探测，不会改动云端文件）…");
             render();
             const variants = await probeVariants(remote.raw);
-            lines[lines.length - 1] = "写方法梯度检测（均写回云端原文，文件不变）：";
+            lines[lines.length - 1] = isUpstash
+              ? "Upstash REST 通道检测（POST 写回云端原文，文件不变）："
+              : "写方法梯度检测（均写回云端原文，文件不变）：";
             variants.forEach((v) => {
               lines.push(v.ok ? "  ✓ " + v.key + " → HTTP " + v.status : "  ✗ " + v.key + " → " + v.error);
             });
-            /* 只看前两项直连 PUT：第三项 POST override 收到 501 只说明 POST 能到服务端，
-               不代表直连写通道可用；更不能把「POST 中转可用」误说成直连 PUT 正常。 */
-            const directPutOk = variants.slice(0, 2).some((v) => v.ok);
-            const relayOk = variants.some((v) => v.key === "POST 中转" && v.ok);
-            lines.push("通道结论：" + channelVerdict(true, directPutOk, relayOk));
+            let channelOk;
+            if (isUpstash) {
+              const readOk = variants.some((v) => v.key === "Upstash GET 读取" && v.ok);
+              const writeOk = variants.some((v) => v.key === "Upstash POST 写入" && v.ok);
+              channelOk = readOk && writeOk;
+              lines.push("通道结论：" + (channelOk
+                ? "Upstash REST 读 / 写通道正常（GET + POST），无需坚果云账号与中转服务。"
+                : "Upstash REST 通道异常：检查 REST URL、Token 与手机网络能否访问该域名。"));
+            } else {
+              /* 只看前两项直连 PUT：第三项 POST override 收到 501 只说明 POST 能到服务端，
+                 不代表直连写通道可用；更不能把「POST 中转可用」误说成直连 PUT 正常。 */
+              const directPutOk = variants.slice(0, 2).some((v) => v.ok);
+              const relayOk = variants.some((v) => v.key === "POST 中转" && v.ok);
+              channelOk = directPutOk || relayOk;
+              lines.push("通道结论：" + channelVerdict(true, directPutOk, relayOk));
+            }
             lines.push("修复方向：" + variantVerdict(variants));
             const local = loadProgress();
             const ids = Object.keys(Object.assign({}, local, remote.map));
@@ -2630,7 +2764,7 @@
               lines.push(...rows);
             }
             render();
-            stateEl2.classList.toggle("is-error", (!directPutOk && !relayOk) || behind > 0);
+            stateEl2.classList.toggle("is-error", !channelOk || behind > 0);
           }).catch((error) => {
             lines.push("检测异常：" + ((error && error.message) || String(error)));
             stateEl2.classList.add("is-error");

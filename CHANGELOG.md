@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.3-dev.5 - 2026-12-17
+
+新增 **Upstash REST 直连通道**（BYOC）：用户填自己的 Upstash REST URL + Token 即可跨端同步，只用 GET/POST，不再需要坚果云账号、应用密码、WebDAV 地址或中转服务。真机验证已确认亚瑟不检查 `@connect` 白名单且放行 `*.upstash.io` 通配符，故头部加 `@connect *.upstash.io` 可两端通吃（Tampermonkey 严格执行但支持 `*.domain.tld`）。
+
+- 通道分派：`upstashConfigured()` / `upstashRequest()`；读 `GET /get/{key}` → `{"result": "云端原文"}`，写 `POST /set/{key}`（body 即 value）→ `{"result":"OK"}`；Token 走 `Authorization: Bearer`，不进 URL。
+- **上层同步链路一行未动**：只改 `pullRemote` / `putRemote` / `ensureParentDir` 三处分派，`syncProgress`、`pushMerged`、防抖节流、`flushOnLeave`、状态落盘全部原样复用。
+- **冲突保护**：Upstash 无 ETag，用云端原文短哈希 `simpleHash()` 作应用层乐观锁——写入前 GET 比对，不一致返回 412 交给 `pushMerged` 重拉合并（最多三轮）；成功后回写新 payload 的哈希供下次比对。`flushOnLeave` 的覆盖保护同样保留。
+- 设置面板「上传通道」新增 `Upstash REST（推荐）`，增加 REST URL / Token / 键名（可选，默认 `uaa-read-progress`）三项与模式说明；`syncConfigured()` 在 upstash 模式下不要求 WebDAV 三项。
+- 诊断：upstash 模式跳过 WebDAV 的 PUT 梯度，只做一次 GET 读取 + 一次「写回云端原文」的 POST（文件内容不变，云端无记录时写入 `{}` 占位），独立给出通道结论；`variantVerdict` 增加 Upstash 可用结论。
+- 文案通用化：`networkErrorMessage` 与 `channelVerdict` 不再写死 `dav.jianguoyun.com`，改为通用域名/授权提示。
+- 测试：harness 增加 Upstash REST 模拟（含 `upstashInject` 注入并发变更），新增 4 组用例覆盖直连链路、412 重拉合并、只读探测不改云端、Token 无效拒绝上传；`npm test` 全通过。桌面端直连 PUT 与 POST 中转通道行为不变，真机复测待用户在亚瑟执行。
+
 ## 1.4.3-dev.4 - 2026-12-17
 
 真机梯度复测确认「POST 中转」通道可用（上游 HTTP 412，即坚果云确实执行了代发的 PUT 且只读探测未改动云端文件）。本版只修诊断结论的一处措辞误导，**同步写逻辑完全未动**。
