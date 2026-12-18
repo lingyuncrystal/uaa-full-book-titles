@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UAA 阅读增强（书名完整 + 收藏分类 + 进度同步）
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.4.3-dev.7
+// @version      1.4.3-dev.8
 // @description  （研发版）完整显示 UAA 的小说书名，并让列表、首页与收藏卡片随长标题自动增高；收藏页的小说 / 有声 / 漫画按「阅读中 / 追更 / 已读完」分类并跨页统计；本地阅读进度分「最近阅读点」与「最高已读水位线」两档，支持 Upstash REST / 坚果云 WebDAV 跨端同步与同步诊断；手机端提供行式 / 书架 / 三列三种收藏布局。
 // @author       Alan
 // @license      MIT
@@ -653,6 +653,29 @@
         display: none !important;
       }
 
+      /* 书本字数：原作者行里的字数收起，统一钉在每行右下角；无数据则整个节点不生成。 */
+      #favGridN.cl-grid .cl-card .cn-lcard__wc,
+      #uaa-fav-all .cl-card .cn-lcard__wc {
+        display: none !important;
+      }
+
+      #favGridN.cl-grid .cl-card .uaa-wc,
+      #uaa-fav-all .cl-card .uaa-wc {
+        position: absolute !important;
+        right: 12px !important;
+        bottom: 9px !important;
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+        color: rgb(143, 141, 153) !important;
+        white-space: nowrap !important;
+        pointer-events: none !important;
+      }
+
+      #favGridN.cl-grid .cl-card .uaa-progress,
+      #uaa-fav-all .cl-card .uaa-progress {
+        padding-right: 58px !important;
+      }
+
       /* 浅色主题：读到/最新/时间/进度条都换成深色档，保持层级但不发灰。 */
       html[data-theme="light"] #favGridN.cl-grid .cl-card .cn-lcard__by,
       html[data-theme="light"] #uaa-fav-all .cl-card .cn-lcard__by {
@@ -681,6 +704,11 @@
 
       html[data-theme="light"] #favGridN.cl-grid .cl-card .uaa-progress__text,
       html[data-theme="light"] #uaa-fav-all .cl-card .uaa-progress__text {
+        color: rgb(111, 108, 122) !important;
+      }
+
+      html[data-theme="light"] #favGridN.cl-grid .cl-card .uaa-wc,
+      html[data-theme="light"] #uaa-fav-all .cl-card .uaa-wc {
         color: rgb(111, 108, 122) !important;
       }
 
@@ -1971,6 +1999,16 @@
       const match = card.textContent.replace(/\s+/g, " ").match(/(\d+)\s*[章集话回]\s*·/);
       return match ? parseInt(match[1], 10) : 0;
     };
+    /* 行式布局右下角显示的书本字数：优先用卡片现成的「3.64万字」，
+       没有该节点时从 data-sort-words 的数字换算，避免为显示字数再打详情页。 */
+    const wordCountOf = (card) => {
+      const node = card.querySelector(".cn-lcard__wc");
+      const text = node ? node.textContent.replace(/\s+/g, " ").trim() : "";
+      if (text) return text;
+      const words = parseInt(card.getAttribute("data-sort-words"), 10);
+      if (!Number.isFinite(words) || words <= 0) return "";
+      return (words / 10000).toFixed(2).replace(/\.?0+$/, "") + "万字";
+    };
 
     /* 账号历史的「续读 第N章」= 最近打开过的章节，不是「已读完到第N章」：
        站点一打开章节页就写这条记录。所以它只能补「最近阅读点」，绝不能抬已读水位线——
@@ -2342,6 +2380,15 @@
     const applyCardLayout = (card) => {
       if (card.getAttribute("data-uaa-layout") === "1") return;
       card.setAttribute("data-uaa-layout", "1");
+      if (uaaConfig.favLayout === "rows") {
+        const words = wordCountOf(card);
+        if (words) {
+          const wc = document.createElement("span");
+          wc.className = "uaa-wc";
+          wc.textContent = words;
+          card.appendChild(wc);
+        }
+      }
       const mini = card.querySelector(".cl-mini");
       const by = card.querySelector(".cn-lcard__by");
       const foot = card.querySelector(".cn-lcard__foot");

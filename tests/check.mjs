@@ -255,6 +255,29 @@ assert.match(source, /\.uaa-progress__fill\s*\{[^}]*width:\s*var\(--uaa-progress
 assert.match(source, /" · 未读 "/, "progress row must show the remaining chapter count");
 assert.match(source, /className = "uaa-progress"/, "progress row must be built by the script");
 
+/* 行式布局右下角显示书本字数：从卡片现有字数或 data-sort-words 取值，不额外打详情页。 */
+assert.match(source, /const wordCountOf = \(card\) => \{/, "word count must be read from the card");
+assert.match(source, /className = "uaa-wc"/, "row layout must inject a dedicated word-count node");
+assert.match(
+  source,
+  /\.cl-card \.uaa-wc\s*\{[^}]*position:\s*absolute !important;[^}]*right:\s*12px !important;[^}]*bottom:\s*9px !important;/s,
+  "word count must be pinned to the bottom-right corner of each row",
+);
+assert.match(source, /\.cl-card \.cn-lcard__wc\s*\{[^}]*display:\s*none !important;/s, "inline word count must be hidden in row layout");
+{
+  const start = source.indexOf("const wordCountOf = (card) => {");
+  const end = source.indexOf("const historyNoOf = (id) => {", start);
+  assert.ok(start > 0 && end > start, "cannot locate wordCountOf helper");
+  const wordCountOf = new Function(`${source.slice(start, end)}; return wordCountOf;`)();
+  const card = (wc, words) => ({
+    querySelector: (selector) => (selector === ".cn-lcard__wc" && wc ? { textContent: wc } : null),
+    getAttribute: () => words,
+  });
+  assert.equal(wordCountOf(card(" 3.64万字 ", "36375")), "3.64万字", "use the site's formatted word count first");
+  assert.equal(wordCountOf(card(null, "36375")), "3.64万字", "fall back to data-sort-words");
+  assert.equal(wordCountOf(card(null, "0")), "", "cards without word count show nothing");
+}
+
 /* 浅色主题：站点切到 data-theme="light" 时，脚本自定义颜色必须跟着换（否则白底白字）。 */
 assert.match(
   source,
