@@ -277,6 +277,28 @@ assert.match(source, /\.cl-card \.cn-lcard__wc\s*\{[^}]*display:\s*none !importa
   assert.equal(wordCountOf(card(null, "36375")), "3.64万字", "fall back to data-sort-words");
   assert.equal(wordCountOf(card(null, "0")), "", "cards without word count show nothing");
 }
+assert.match(source, /const WORD_COUNT_KEY = "uaa-word-count"/, "word counts must be cached across sessions");
+assert.match(source, /querySelectorAll\("\.nd-stats \.nd-stat"\)/, "detail page stats must be parsed for word count");
+assert.match(source, /const ensureWordCount = \(card\) => \{/, "missing card word counts must trigger lazy detail lookup");
+assert.match(source, /if \(wordCountCache\[card\.id\]\) applyWordCountToCards\(card\.id, wordCountCache\[card\.id\]\)/, "recreated cards must reuse cached word counts");
+{
+  const start = source.indexOf("const parseDetailWordCount = (html) => {");
+  const end = source.indexOf("const applyWordCountToCards = (id, text) => {", start);
+  assert.ok(start > 0 && end > start, "cannot locate parseDetailWordCount helper");
+  const DOMParserStub = class {
+    parseFromString() {
+      return {
+        querySelectorAll: () => [{
+          querySelector: (selector) => (
+            selector === ".l" ? { textContent: "字数" } : selector === ".n" ? { textContent: "226.3万" } : null
+          ),
+        }],
+      };
+    }
+  };
+  const parseDetailWordCount = new Function("DOMParser", `${source.slice(start, end)}; return parseDetailWordCount;`)(DOMParserStub);
+  assert.equal(parseDetailWordCount("<html></html>"), "226.3万", "detail lookup must read the 字数 stat value");
+}
 
 /* 浅色主题：站点切到 data-theme="light" 时，脚本自定义颜色必须跟着换（否则白底白字）。 */
 assert.match(

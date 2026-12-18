@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UAA 阅读增强（书名完整 + 收藏分类 + 进度同步）
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.4.4-dev.1
+// @version      1.4.4-dev.2
 // @description  （研发版）完整显示 UAA 的小说书名，并让列表、首页与收藏卡片随长标题自动增高；收藏页的小说 / 有声 / 漫画按「阅读中 / 追更 / 已读完」分类并跨页统计；本地阅读进度分「最近阅读点」与「最高已读水位线」两档，支持 Upstash REST / 坚果云 WebDAV 跨端同步与同步诊断；手机端提供行式 / 书架 / 三列三种收藏布局，行式布局每行右下角显示书本字数。
 // @author       Alan
 // @license      MIT
@@ -1999,8 +1999,8 @@
       const match = card.textContent.replace(/\s+/g, " ").match(/(\d+)\s*[章集话回]\s*·/);
       return match ? parseInt(match[1], 10) : 0;
     };
-    /* 行式布局右下角显示的书本字数：优先用卡片现成的「3.64万字」，
-       没有该节点时从 data-sort-words 的数字换算，避免为显示字数再打详情页。 */
+    /* 行式布局右下角显示的书本字数：优先用卡片现成的「3.64万字」或 data-sort-words；
+       收藏卡片这两种数据都可能没有，此时按 id 懒加载详情页 .nd-stats 的「字数」，结果长期缓存。 */
     const wordCountOf = (card) => {
       const node = card.querySelector(".cn-lcard__wc");
       const text = node ? node.textContent.replace(/\s+/g, " ").trim() : "";
@@ -2008,6 +2008,79 @@
       const words = parseInt(card.getAttribute("data-sort-words"), 10);
       if (!Number.isFinite(words) || words <= 0) return "";
       return (words / 10000).toFixed(2).replace(/\.?0+$/, "") + "万字";
+    };
+    const WORD_COUNT_KEY = "uaa-word-count";
+    let wordCountCache = {};
+    try { wordCountCache = GM_getValue(WORD_COUNT_KEY, {}) || {}; } catch (error) {}
+    const saveWordCounts = () => {
+      try { GM_setValue(WORD_COUNT_KEY, wordCountCache); } catch (error) {}
+    };
+    const parseDetailWordCount = (html) => {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const stat = [...doc.querySelectorAll(".nd-stats .nd-stat")].find((el) => {
+        const label = el.querySelector(".l");
+        return label && label.textContent.replace(/\s+/g, "") === "字数";
+      });
+      const value = stat && stat.querySelector(".n");
+      return value ? value.textContent.replace(/\s+/g, " ").trim() : "";
+    };
+    const applyWordCountToCards = (id, text) => {
+      if (!text || uaaConfig.favLayout !== "rows") return;
+      document.querySelectorAll("#uaa-fav-all .cl-card, #" + FAV_GRID_ID + " .cl-card").forEach((card) => {
+        if (cardId(card) !== id || card.querySelector(".uaa-wc")) return;
+        const wc = document.createElement("span");
+        wc.className = "uaa-wc";
+        wc.textContent = text;
+        card.appendChild(wc);
+      });
+    };
+    const wordCountQueue = [];
+    const wordCountQueued = new Set();
+    const wordCountAttempted = new Set();
+    let wordCountPumpStarted = false;
+    const pumpWordCountQueue = async () => {
+      if (wordCountPumpStarted) return;
+      wordCountPumpStarted = true;
+      while (wordCountQueue.length) {
+        const item = wordCountQueue.shift();
+        wordCountQueued.delete(item.id);
+        if (!wordCountCache[item.id] && !wordCountAttempted.has(item.id)) {
+          wordCountAttempted.add(item.id);
+          try {
+            const response = await fetch(item.url, { credentials: "same-origin", cache: "force-cache" });
+            if (response.ok) {
+              const text = parseDetailWordCount(await response.text());
+              if (text) {
+                wordCountCache[item.id] = text;
+                saveWordCounts();
+                applyWordCountToCards(item.id, text);
+              }
+            }
+          } catch (error) {}
+          await new Promise((resolve) => setTimeout(resolve, 200));
+        }
+      }
+      wordCountPumpStarted = false;
+    };
+    const ensureWordCount = (card) => {
+      if (uaaConfig.favLayout !== "rows") return;
+      const id = cardId(card);
+      if (!id) return;
+      const cached = wordCountCache[id] || wordCountOf(card);
+      if (cached) {
+        if (!wordCountCache[id]) {
+          wordCountCache[id] = cached;
+          saveWordCounts();
+        }
+        applyWordCountToCards(id, cached);
+        return;
+      }
+      if (wordCountQueued.has(id) || wordCountAttempted.has(id)) return;
+      const link = cardLink(card);
+      const url = (link && link.getAttribute("href")) || cardDetailPath(card) + "?id=" + encodeURIComponent(id);
+      wordCountQueued.add(id);
+      wordCountQueue.push({ id, url });
+      pumpWordCountQueue();
     };
 
     /* 账号历史的「续读 第N章」= 最近打开过的章节，不是「已读完到第N章」：
@@ -2381,13 +2454,19 @@
       if (card.getAttribute("data-uaa-layout") === "1") return;
       card.setAttribute("data-uaa-layout", "1");
       if (uaaConfig.favLayout === "rows") {
-        const words = wordCountOf(card);
-        if (words) {
+        const id = cardId(card);
+        const words = (id && wordCountCache[id]) || wordCountOf(card);
+        if (words && !card.querySelector(".uaa-wc")) {
           const wc = document.createElement("span");
           wc.className = "uaa-wc";
           wc.textContent = words;
           card.appendChild(wc);
         }
+        if (id && words && !wordCountCache[id]) {
+          wordCountCache[id] = words;
+          saveWordCounts();
+        }
+        if (id && !words) ensureWordCount(card);
       }
       const mini = card.querySelector(".cl-mini");
       const by = card.querySelector(".cn-lcard__by");
@@ -2479,6 +2558,8 @@
             applyResume(el, resumeTextOf(card.id));
             renderProgress(el, progressOf(card.id, resumeTextOf(card.id), card.latest));
             view.appendChild(el);
+            if (wordCountCache[card.id]) applyWordCountToCards(card.id, wordCountCache[card.id]);
+            else ensureWordCount(el);
           }
         });
       view.querySelectorAll("img[data-src]").forEach((img) => {
