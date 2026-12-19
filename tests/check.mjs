@@ -408,6 +408,18 @@ assert.match(source, /el\.addEventListener\("ended", finish\)/, "an audio episod
 assert.match(source, /CHAPTER_TYPE === 2 \? "集" : CHAPTER_TYPE === 3 \? "话" : "章"/, "the progress toast must use the right unit");
 assert.ok(source.includes("小说 / 有声 / 漫画：阅读中 / 追更 / 已读完"), "the settings label must mention all three tabs");
 
+/* 收藏页首屏性能：缓存快照 + 当前页跳过 + 限并发 + 同步/重分类不挡渲染。 */
+assert.match(source, /const currentFavPage = Math\.max\(1, parseInt\(new URLSearchParams\(location\.search\)\.get\("page"\)/, "cross-page refresh must skip the page already present in the DOM");
+assert.match(source, /if \(page !== currentFavPage\) pages\.push\(page\);/, "the current page must not be fetched again");
+assert.match(source, /const mapWithLimit = async \(items, limit, worker\) =>/, "cross-page fetches must be concurrency-limited");
+assert.match(source, /const CARD_CACHE_TTL = 10 \* 60 \* 1000/, "favourite card snapshots must use a bounded cache");
+assert.match(source, /const cardsCacheKey = "uaa-fav-cards:"/, "card snapshots must be cached per user, type and layout");
+assert.match(source, /const CARD_CACHE_SOFT_TTL = 2 \* 60 \* 1000[\s\S]*?Date\.now\(\) - cached\.ts >= CARD_CACHE_SOFT_TTL/, "a soft TTL must trigger background refresh without blocking first paint");
+assert.match(source, /const loadHistory = \(onUpdated\) => \{[\s\S]*?Promise\.resolve\(\)\.then\(\(\) => refreshHistory\(onUpdated\)\)/, "history must be stale-while-revalidate");
+assert.match(source, /const queueSync = \(direction\) => \{/, "sync pull must be queued instead of blocking first paint");
+assert.match(source, /const scheduleUiRefresh = \(\) => \{/, "TOC arrivals must batch reclassification");
+assert.match(source, /document\.createDocumentFragment\(\)/, "cards must be appended to the grid in one fragment");
+
 /* 真机验证：漫画章节页用 UAA_COMIC_CHAPTER，有声播放器内嵌在 /audio/intro 详情页。 */
 assert.match(source, /const AUDIO_DETAIL = chapterPath === "\/audio\/intro"/, "audio progress must be recorded on the embedded player page");
 assert.match(source, /const recordAudioDetailProgress = \(\) =>/, "audio episodes must be tracked through the detail-page player");

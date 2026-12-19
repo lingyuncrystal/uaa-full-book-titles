@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UAA 阅读增强（书名完整 + 收藏分类 + 进度同步）
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.4.5-dev.1
+// @version      1.4.5-dev.2
 // @description  （研发版）完整显示 UAA 的小说书名，并让列表、首页与收藏卡片随长标题自动增高；收藏页的小说 / 有声 / 漫画按「阅读中 / 追更 / 已读完」分类并跨页统计；本地阅读进度分「最近阅读点」与「最高已读水位线」两档，支持 Upstash REST / 坚果云 WebDAV 跨端同步与同步诊断；手机端提供行式 / 书架 / 三列三种收藏布局，行式布局每行右下角显示书本字数。
 // @author       Alan
 // @license      MIT
@@ -38,6 +38,8 @@
   const urlType = parseInt(new URLSearchParams(location.search).get("type") || "1", 10);
   const FAV_TYPE = FAV_TYPES[urlType] ? urlType : 1;
   const FAV_GRID_ID = FAV_TYPES[FAV_TYPE].grid;
+  /* 跨页刷新时要跳过当前 DOM 已有的那一页，避免重复请求；页码来自站点原生分页参数。 */
+  const currentFavPage = Math.max(1, parseInt(new URLSearchParams(location.search).get("page") || "1", 10) || 1);
   const CONFIG_DEFAULTS = { favTabs: true, favCrossPage: true, localProgress: true, favLayout: "rows", detailLatest: true, markAtBottom: true };
   let uaaConfig = CONFIG_DEFAULTS;
   let storedConfig = {};
@@ -1950,6 +1952,11 @@
     const uidKey = Object.keys(localStorage).find((key) => key.startsWith("uaa_dsync:"));
     const cacheKey = "uaa-fav-history:" + (uidKey ? uidKey.split(":")[1] : "anon") + (favType === 1 ? "" : ":t" + favType);
     const TTL = 30 * 60 * 1000;
+    /* 卡片快照缓存：短TTL内直接命中，长TTL内先用旧快照渲染再后台刷新。
+       布局参与 key，因为快照里的 html 已经带了该布局注入的节点。 */
+    const CARD_CACHE_TTL = 10 * 60 * 1000;
+    const CARD_CACHE_SOFT_TTL = 2 * 60 * 1000;
+    const cardsCacheKey = "uaa-fav-cards:" + (uidKey ? uidKey.split(":")[1] : "anon") + ":t" + favType + ":" + uaaConfig.favLayout;
     let localProgress = loadProgress();
     const historyMap = {};
 
@@ -2126,16 +2133,13 @@
       return "reading";
     };
 
-    const loadHistory = () => new Promise((resolve) => {
-      try {
-        const cached = GM_getValue(cacheKey, null);
-        if (cached && cached.map && cached.ts && Date.now() - cached.ts < TTL) {
-          Object.assign(historyMap, cached.map);
-          return resolve();
-        }
-      } catch (error) {}
+    let historyRefreshStarted = false;
+    const refreshHistory = (onUpdated) => new Promise((resolve) => {
+      if (historyRefreshStarted) return resolve();
+      historyRefreshStarted = true;
       const done = () => {
         try { GM_setValue(cacheKey, { ts: Date.now(), map: historyMap }); } catch (error) {}
+        if (typeof onUpdated === "function") onUpdated();
         resolve();
       };
       const step = (page) => {
@@ -2158,6 +2162,20 @@
       };
       step(1);
     });
+    const loadHistory = (onUpdated) => {
+      let fresh = false;
+      try {
+        const cached = GM_getValue(cacheKey, null);
+        if (cached && cached.map) {
+          Object.assign(historyMap, cached.map);
+          fresh = !!(cached.ts && Date.now() - cached.ts < TTL);
+        }
+      } catch (error) {}
+      /* 缓存即使过期也先装进内存；刷新放后台，首屏不再串行等最多 10 页历史。 */
+      if (fresh) return Promise.resolve();
+      Promise.resolve().then(() => refreshHistory(onUpdated));
+      return Promise.resolve();
+    };
 
     /* 账号级浏览历史是跨浏览器共享的「最新事实」：本地记录落后时（例如另一台读到了末章、
        但那次上传被页面卸载掐掉），直接用水位线补齐并把本地推回云端，避免永久卡在「未读 1」。 */
@@ -2434,8 +2452,7 @@
         const item = ids[index++];
         fetchToc(item.id, item.latest, item.detail, item.total).then((data) => {
           if (!data && !retryPass) tocFailed.push(item);
-          refreshProgress();
-          reclassify();
+          scheduleUiRefresh();
           setTimeout(step, 120);
         });
       };
@@ -2445,7 +2462,7 @@
         if (!tocFailed.length) return;
         const retry = tocFailed.splice(0, tocFailed.length);
         retry.forEach((item) => {
-          fetchToc(item.id, item.latest, item.detail, item.total).then(() => { refreshProgress(); reclassify(); });
+          fetchToc(item.id, item.latest, item.detail, item.total).then(scheduleUiRefresh);
         });
       }, 6000);
     };
@@ -2512,30 +2529,69 @@
 
     const collectCards = () => [...document.querySelectorAll("#" + FAV_GRID_ID + " .cl-card")].map(readCard);
 
-    const collectCardsAllPages = () => {
+    const favPageCount = () => {
       const links = [...document.querySelectorAll('a[href*="page="]')].map((a) => a.getAttribute("href") || "");
       let maxPage = 1;
       links.forEach((href) => {
         const match = href.match(/[?&]page=(\d+)/);
         if (match) maxPage = Math.max(maxPage, parseInt(match[1], 10));
       });
+      return Math.min(Math.max(maxPage, 1), 30);
+    };
+
+    const fetchFavPage = (page) => {
       const base = "/member/collect?sub=fav&type=" + favType + "&sort=1&asc=0&keyword=&page=";
-      const cards = [];
-      let page = 1;
-      const step = () => {
-        if (page > Math.min(maxPage, 30)) return Promise.resolve(cards);
-        return fetch(base + page, { credentials: "include" })
-          .then((res) => (res.ok ? res.text() : ""))
-          .then((html) => {
-            if (!html) return cards;
-            const doc = new DOMParser().parseFromString(html, "text/html");
-            doc.querySelectorAll("#" + FAV_GRID_ID + " .cl-card").forEach((card) => cards.push(readCard(card)));
-            page += 1;
-            return step();
-          })
-          .catch(() => cards);
-      };
-      return step();
+      return fetch(base + page, { credentials: "include" })
+        .then((res) => (res.ok ? res.text() : ""))
+        .then((html) => {
+          if (!html) return [];
+          const doc = new DOMParser().parseFromString(html, "text/html");
+          return [...doc.querySelectorAll("#" + FAV_GRID_ID + " .cl-card")].map(readCard);
+        })
+        .catch(() => []);
+    };
+
+    const mapWithLimit = async (items, limit, worker) => {
+      const results = new Array(items.length);
+      let cursor = 0;
+      const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+        while (cursor < items.length) {
+          const index = cursor;
+          cursor += 1;
+          results[index] = await worker(items[index], index);
+        }
+      });
+      await Promise.all(runners);
+      return results;
+    };
+
+    /* 当前页已在 DOM 中，只抓其它页，再按页码拼回原顺序。 */
+    const collectCardsAllPages = () => {
+      const firstCards = collectCards();
+      const maxPage = favPageCount();
+      const pages = [];
+      for (let page = 1; page <= maxPage; page += 1) {
+        if (page !== currentFavPage) pages.push(page);
+      }
+      return mapWithLimit(pages, 4, fetchFavPage).then((batches) => {
+        const byPage = {};
+        pages.forEach((page, index) => { byPage[page] = batches[index] || []; });
+        byPage[currentFavPage] = firstCards;
+        const cards = [];
+        for (let page = 1; page <= maxPage; page += 1) cards.push(...(byPage[page] || []));
+        return cards;
+      });
+    };
+
+    const readCardsCache = () => {
+      try {
+        const cached = GM_getValue(cardsCacheKey, null);
+        if (cached && Array.isArray(cached.cards) && cached.ts && Date.now() - cached.ts < CARD_CACHE_TTL) return cached;
+      } catch (error) {}
+      return null;
+    };
+    const saveCardsCache = (cards) => {
+      try { GM_setValue(cardsCacheKey, { ts: Date.now(), maxPage: favPageCount(), cards }); } catch (error) {}
     };
 
     const renderView = (grid, cards, category) => {
@@ -2547,6 +2603,7 @@
         grid.parentNode.insertBefore(view, grid.nextSibling);
       }
       view.innerHTML = "";
+      const fragment = document.createDocumentFragment();
       cards
         .filter((card) => category === "all" || card.category === category)
         .forEach((card) => {
@@ -2557,11 +2614,12 @@
             /* 卡片 html 是收集时拍的快照：插进视图前按当前进度重画，切换 Tab 才不会回到旧文案。 */
             applyResume(el, resumeTextOf(card.id));
             renderProgress(el, progressOf(card.id, resumeTextOf(card.id), card.latest));
-            view.appendChild(el);
+            fragment.appendChild(el);
             if (wordCountCache[card.id]) applyWordCountToCards(card.id, wordCountCache[card.id]);
             else ensureWordCount(el);
           }
         });
+      view.appendChild(fragment);
       view.querySelectorAll("img[data-src]").forEach((img) => {
         const src = img.getAttribute("data-src");
         if (src) img.src = src;
@@ -2631,15 +2689,23 @@
         const key = button.getAttribute("data-uaa-tab");
         activeTabKey = key;
         bar.querySelectorAll("button").forEach((btn) => btn.classList.toggle("is-on", btn === button));
-        applyTab(grid, cards, key);
+        /* 后台补齐跨页后 cardsRef 会被替换，Tab 点击必须读最新引用。 */
+        applyTab(grid, cardsRef, key);
       });
-      applyTab(grid, cards, activeTabKey);
+      applyTab(grid, cardsRef, activeTabKey);
     };
 
     const countOf = (cards) => {
       const counts = { all: cards.length, reading: 0, following: 0, finished: 0 };
       cards.forEach((card) => { counts[card.category] += 1; });
       return counts;
+    };
+
+    /* 同步串行排队：拉取不挡首屏；历史对账触发的回写排在拉取之后，避免两边互相覆盖。 */
+    let syncChain = Promise.resolve();
+    const queueSync = (direction) => {
+      syncChain = syncChain.then(() => syncProgress(direction)).catch(() => {});
+      return syncChain;
     };
 
     /* 目录/总章数抓回来后重新分类：分卷书的「追更 / 阅读中」会随之纠正。 */
@@ -2651,7 +2717,7 @@
         localProgress = loadProgress();
         refreshResume();
         refreshProgress();
-        if (syncConfigured()) syncProgress("push").catch(() => {});
+        if (syncConfigured()) queueSync("push").catch(() => {});
       }
       let changed = false;
       cardsRef.forEach((card) => {
@@ -2672,36 +2738,106 @@
       }
     };
 
+    /* 目录逐本回来时合并成一次重绘，避免每抓完一本就全量重建卡片。 */
+    let uiRefreshTimer = null;
+    const scheduleUiRefresh = () => {
+      if (uiRefreshTimer) return;
+      uiRefreshTimer = setTimeout(() => {
+        uiRefreshTimer = null;
+        refreshProgress();
+        reclassify();
+      }, 120);
+    };
+
+    const cardsSignature = (cards) => cards
+      .map((card) => [card.id, card.latest, card.finished, card.total, card.category].join(":"))
+      .join("|");
+
+    let favRefreshStarted = false;
+    const refreshFavCards = () => {
+      if (favRefreshStarted) return Promise.resolve(null);
+      favRefreshStarted = true;
+      return collectCardsAllPages()
+        .then((cards) => { saveCardsCache(cards); return cards; })
+        .catch(() => null)
+        .then((cards) => { favRefreshStarted = false; return cards; });
+    };
+
     const run = (grid) => {
-      const proceed = () => loadHistory().then(() => {
-        localProgress = loadProgress();
-        /* 目录缓存已有时先按历史补齐一次；没有目录的等 prefetchTocs 抓回来后在 reclassify 里再补。 */
-        const healed = reconcileFromHistory();
-        const prepare = uaaConfig.favCrossPage ? collectCardsAllPages() : Promise.resolve(collectCards());
-        prepare.then((cards) => {
-          cards.forEach((card) => {
-            card.category = classify(card.id, card.latest, card.finished);
-          });
-          grid.querySelectorAll(".cl-card").forEach((card) => {
-            const cardIdValue = cardId(card);
-            applyResume(card, resumeTextOf(cardIdValue));
-            applyCardLayout(card);
-            renderProgress(card, progressOf(cardIdValue, resumeTextOf(cardIdValue), latestOf(card)));
-          });
-          buildTabs(grid, cards);
-          refreshProgress();
-          prefetchTocs(cards);
-          /* 历史对账可能新增了本地条目，Tab 计数必须按最新结果重算一遍。 */
-          syncTabBadges();
-          /* 本地比云端新（或按历史补齐过）就回写，收藏页从此也是双向同步。 */
-          if (healed && syncConfigured()) syncProgress("push").catch(() => {});
-        });
-      });
+      gridRef = grid;
+
+      /* 同步拉取与首屏并行：云端慢/超时也不再卡住收藏页。 */
       if (syncConfigured()) {
-        syncProgress("pull").catch(() => {}).then(proceed);
-      } else {
-        proceed();
+        queueSync("pull").then(() => {
+          localProgress = loadProgress();
+          refreshResume();
+          if (cardsRef.length) reclassify();
+        }).catch(() => {});
       }
+
+      /* 历史缓存立即装入；过期或缺失时后台刷新，完成后再补一次分类。 */
+      loadHistory(() => {
+        localProgress = loadProgress();
+        const healed = reconcileFromHistory();
+        if (healed && syncConfigured()) queueSync("push").catch(() => {});
+        if (cardsRef.length) {
+          reclassify();
+          syncTabBadges();
+        }
+      });
+      localProgress = loadProgress();
+      const healed = reconcileFromHistory();
+      if (healed && syncConfigured()) queueSync("push").catch(() => {});
+
+      /* 当前页先渲染，用户无需等跨页网络。 */
+      grid.querySelectorAll(".cl-card").forEach((card) => {
+        const cardIdValue = cardId(card);
+        applyResume(card, resumeTextOf(cardIdValue));
+        applyCardLayout(card);
+        renderProgress(card, progressOf(cardIdValue, resumeTextOf(cardIdValue), latestOf(card)));
+      });
+      const firstCards = collectCards();
+      firstCards.forEach((card) => {
+        card.category = classify(card.id, card.latest, card.finished);
+      });
+      buildTabs(grid, firstCards);
+      if (healed) refreshResume();
+      refreshProgress();
+
+      const installCards = (cards) => {
+        if (!cards || !cards.length) return;
+        cards.forEach((card) => {
+          card.category = classify(card.id, card.latest, card.finished);
+        });
+        if (cardsSignature(cards) === cardsSignature(cardsRef)) {
+          cardsRef = cards;
+          syncTabBadges();
+          refreshProgress();
+          return;
+        }
+        buildTabs(grid, cards);
+        refreshProgress();
+      };
+
+      if (!uaaConfig.favCrossPage) {
+        prefetchTocs(cardsRef);
+        return;
+      }
+
+      const cached = readCardsCache();
+      if (cached) {
+        installCards(cached.cards);
+        prefetchTocs(cardsRef);
+        /* 软TTL内完全不抓；超过软TTL仍先用缓存渲染，再把刷新丢到后台。 */
+        if (Date.now() - cached.ts >= CARD_CACHE_SOFT_TTL) {
+          refreshFavCards().then((cards) => { if (cards) installCards(cards); });
+        }
+        return;
+      }
+      refreshFavCards().then((cards) => {
+        if (cards) installCards(cards);
+        prefetchTocs(cardsRef);
+      });
     };
 
     favRefreshHook = () => {
