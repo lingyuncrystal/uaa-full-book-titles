@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UAA 阅读增强（书名完整 + 收藏分类 + 进度同步）
 // @namespace    https://github.com/lingyuncrystal/uaa-full-book-titles
-// @version      1.4.6-dev.1
+// @version      1.4.7-dev.1
 // @description  （研发版）完整显示 UAA 的小说书名，并让列表、首页与收藏卡片随长标题自动增高；收藏页的小说 / 有声 / 漫画按「阅读中 / 追更 / 已读完」分类并跨页统计；本地阅读进度分「最近阅读点」与「最高已读水位线」两档，支持 Upstash REST / 坚果云 WebDAV 跨端同步与同步诊断；手机端提供行式 / 书架 / 三列三种收藏布局，行式布局每行右下角显示书本字数。
 // @author       Alan
 // @license      MIT
@@ -2019,9 +2019,25 @@
     const WORD_COUNT_KEY = "uaa-word-count";
     let wordCountCache = {};
     try { wordCountCache = GM_getValue(WORD_COUNT_KEY, {}) || {}; } catch (error) {}
-    const saveWordCounts = () => {
-      try { GM_setValue(WORD_COUNT_KEY, wordCountCache); } catch (error) {}
+    // 字数是可重建缓存：合并批量更新，避免每本书都重写整个对象。
+    let wordCountSaveTimer = null;
+    let wordCountDirty = false;
+    const flushWordCounts = () => {
+      clearTimeout(wordCountSaveTimer);
+      wordCountSaveTimer = null;
+      if (!wordCountDirty) return;
+      const keys = Object.keys(wordCountCache);
+      keys.slice(0, Math.max(0, keys.length - 2000)).forEach((key) => delete wordCountCache[key]);
+      try { GM_setValue(WORD_COUNT_KEY, wordCountCache); wordCountDirty = false; } catch (error) {}
     };
+    const saveWordCounts = () => {
+      wordCountDirty = true;
+      if (!wordCountSaveTimer) wordCountSaveTimer = setTimeout(flushWordCounts, 5000);
+    };
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) flushWordCounts();
+    });
+    window.addEventListener("pagehide", flushWordCounts);
     const parseDetailWordCount = (html) => {
       const doc = new DOMParser().parseFromString(html, "text/html");
       const stat = [...doc.querySelectorAll(".nd-stats .nd-stat")].find((el) => {
@@ -2285,7 +2301,10 @@
           if (!rows.length && latestHint) rows.push({ no: total, title: latestHint, vol: "" });
           const data = { ts: Date.now(), total, rows, latest: latestHint };
           tocCache[storeId(id)] = data;
-          try { GM_setValue(tocKey(id), data); } catch (error) {}
+          // 大目录仍保留在当前页用于精确匹配，但不重复持久化大对象。
+          try {
+            if (JSON.stringify(data).length <= 128 * 1024) GM_setValue(tocKey(id), data);
+          } catch (error) {}
           resolve(data);
         })
         .catch(() => resolve(null));
@@ -2461,9 +2480,14 @@
       setTimeout(() => {
         if (!tocFailed.length) return;
         const retry = tocFailed.splice(0, tocFailed.length);
-        retry.forEach((item) => {
-          fetchToc(item.id, item.latest, item.detail, item.total).then(scheduleUiRefresh);
-        });
+        // 重试也保持串行，避免一次失败后同时解析大量详情页。
+        (async () => {
+          for (const item of retry) {
+            await fetchToc(item.id, item.latest, item.detail, item.total);
+            scheduleUiRefresh();
+            await new Promise((resolve) => setTimeout(resolve, 300));
+          }
+        })();
       }, 6000);
     };
 
@@ -2573,7 +2597,7 @@
       for (let page = 1; page <= maxPage; page += 1) {
         if (page !== currentFavPage) pages.push(page);
       }
-      return mapWithLimit(pages, 4, fetchFavPage).then((batches) => {
+      return mapWithLimit(pages, 2, fetchFavPage).then((batches) => {
         const byPage = {};
         pages.forEach((page, index) => { byPage[page] = batches[index] || []; });
         byPage[currentFavPage] = firstCards;
@@ -2591,7 +2615,11 @@
       return null;
     };
     const saveCardsCache = (cards) => {
-      try { GM_setValue(cardsCacheKey, { ts: Date.now(), maxPage: favPageCount(), cards }); } catch (error) {}
+      try {
+        const snapshot = { ts: Date.now(), maxPage: favPageCount(), cards };
+        // 超大书架继续正常显示，只跳过可重建的 HTML 快照缓存。
+        if (JSON.stringify(snapshot).length <= 512 * 1024) GM_setValue(cardsCacheKey, snapshot);
+      } catch (error) {}
     };
 
     const renderView = (grid, cards, category) => {

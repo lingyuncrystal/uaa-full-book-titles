@@ -266,7 +266,7 @@ assert.match(
 assert.match(source, /\.cl-card \.cn-lcard__wc\s*\{[^}]*display:\s*none !important;/s, "inline word count must be hidden in row layout");
 {
   const start = source.indexOf("const wordCountOf = (card) => {");
-  const end = source.indexOf("const historyNoOf = (id) => {", start);
+  const end = source.indexOf('const WORD_COUNT_KEY = "uaa-word-count";', start);
   assert.ok(start > 0 && end > start, "cannot locate wordCountOf helper");
   const wordCountOf = new Function(`${source.slice(start, end)}; return wordCountOf;`)();
   const card = (wc, words) => ({
