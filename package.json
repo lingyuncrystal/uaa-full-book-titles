@@ -1,6 +1,6 @@
 {
   "name": "uaa-full-book-titles",
-  "version": "1.4.8-dev.1",
+  "version": "1.4.8",
   "private": true,
   "scripts": {
     "test": "node --check uaa-full-book-titles.user.js && node tests/check.mjs && node tests/classification.mjs && node tests/sync-logic.mjs && node tests/resource-usage.mjs && node tests/background-reading.mjs"
